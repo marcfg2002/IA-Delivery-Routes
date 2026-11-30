@@ -29,6 +29,14 @@ sys.path.insert(0, str(APP_DIR))
 
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold  # noqa: E402
+from animaciones import (  # noqa: E402
+    CSS_ANIMACIONES,
+    RECORRIDO_HTML,
+    cifra_animada,
+    clase_franja,
+    css_mapa,
+    estado_animacion,
+)
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
 
@@ -128,24 +136,28 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
     # Fondo en grises para que destaquen los pedidos
     mapa.get_root().header.add_child(folium.Element(
         "<style>.leaflet-tile-pane{filter:grayscale(1) brightness(1.08) contrast(.85) opacity(.8);}</style>"))
+    # Animaciones: los pedidos brotan en oleadas por distancia y Mataró late
+    mapa.get_root().header.add_child(folium.Element(css_mapa()))
 
-    # Mataró: un rombo petróleo, distinto de los pedidos
+    # Mataró: un rombo petróleo, distinto de los pedidos, con una onda que late
     folium.Marker(
         [MATARO_LAT, MATARO_LON],
         tooltip="Sede de IA DELIVERY SL (Mataró)",
         icon=folium.DivIcon(
             icon_size=(22, 22), icon_anchor=(11, 11),
-            html=(f'<div style="width:16px;height:16px;background:{PETROLEO};transform:rotate(45deg);'
-                  f'border:3px solid white;box-shadow:0 0 0 2px {PETROLEO};"></div>'),
+            html=('<div class="sede"><span class="onda"></span>'
+                  f'<div style="width:16px;height:16px;background:{PETROLEO};transform:rotate(45deg);'
+                  f'border:3px solid white;box-shadow:0 0 0 2px {PETROLEO};"></div></div>'),
         ),
     ).add_to(mapa)
 
     u_min, u_max = pedidos["Unidades"].min(), pedidos["Unidades"].max()
     for p in pedidos.sort_values("DistanciaKm", ascending=False).itertuples():
         radio = 5 + 7 * (p.Unidades - u_min) / (u_max - u_min)  # tamaño según unidades
+        franja = FranjaDistancia.de(p.DistanciaKm)
         folium.CircleMarker(
             [p.Latitud, p.Longitud], radius=radio, color="white", weight=1.5,
-            fill=True, fill_color=FranjaDistancia.de(p.DistanciaKm).color, fill_opacity=0.9,
+            fill=True, fill_color=franja.color, fill_opacity=0.9, className=clase_franja(franja),
             tooltip=folium.Tooltip(
                 f"<b>Pedido {p.IdPedido}</b>, {p.Provincia}<br>"
                 f"{miles(p.Unidades)} unidades<br>"
@@ -155,6 +167,7 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
 
 
 st.markdown(CSS, unsafe_allow_html=True)
+st.markdown(CSS_ANIMACIONES, unsafe_allow_html=True)
 
 # --- Barra lateral: la flota ---------------------------------------------------
 with st.sidebar:
@@ -185,19 +198,24 @@ st.markdown(
     f'<div class="sello">{len(pedidos)} pedidos del {pedidos["FechaPedido"].min():%d/%m/%Y}</div></div>',
     unsafe_allow_html=True)
 
+# Entrada animada solo la primera vez; después solo se anima el mínimo si cambia
+entrada, clase_cambio = estado_animacion(st.session_state, minimo)
 st.markdown(
-    '<div class="tira">'
+    f'<div class="{"tira intro" if entrada else "tira"}">'
     '<div class="parada origen"><div class="punto"></div><div class="valor">Mataró</div>'
     '<div class="que">salida de todos los camiones</div></div>'
-    f'<div class="parada"><div class="punto"></div><div class="valor">{len(pedidos)}</div>'
+    f'<div class="parada"><div class="punto"></div><div class="valor">{cifra_animada(len(pedidos))}</div>'
     '<div class="que">pedidos pendientes</div></div>'
-    f'<div class="parada"><div class="punto"></div><div class="valor">{pedidos["IdDestino"].nunique()}</div>'
+    f'<div class="parada"><div class="punto"></div>'
+    f'<div class="valor">{cifra_animada(pedidos["IdDestino"].nunique())}</div>'
     '<div class="que">destinos en España</div></div>'
-    f'<div class="parada"><div class="punto"></div><div class="valor">{miles(unidades)}</div>'
+    f'<div class="parada"><div class="punto"></div><div class="valor">{cifra_animada(int(unidades))}</div>'
     '<div class="que">unidades a repartir</div></div>'
-    f'<div class="parada final"><div class="punto"></div><div class="valor">{minimo}</div>'
+    f'<div class="{f"parada final {clase_cambio}".strip()}"><div class="punto"></div>'
+    f'<div class="valor">{cifra_animada(minimo)}</div>'
     '<div class="que">camiones como mínimo</div>'
     f'<div class="nota">con {miles(capacidad)} unidades por camión</div></div>'
+    f'{RECORRIDO_HTML if entrada else ""}'
     '</div>',
     unsafe_allow_html=True)
 
