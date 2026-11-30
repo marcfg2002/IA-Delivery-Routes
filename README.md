@@ -110,9 +110,7 @@ con el profesor. Más detalle en `notebooks/01_analisis_exploratorio.ipynb`.
 
 Simulador en Streamlit. Tiene cinco pestañas:
 
-- **Mapa**: los pedidos en dos vistas.
-  - **3D**: arcos desde Mataró hasta cada destino y columnas con las unidades.
-  - **2D**: la vista con Folium.
+- **Mapa**: los pedidos sobre el mapa.
 - **Pedidos**: la tabla con horas de ida y coste.
 - **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
 - **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
@@ -165,7 +163,7 @@ Lo que ha hecho Pol Carvajal en el prototipo, dónde está cada parte y en qué 
 | Pestaña **Análisis** (EDA): histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall) | `src/ia_delivery/analisis.py`, `app/pestanas.py`, `app/graficos.py` | rama `pol` |
 | Pestaña **Calidad de datos**: % de nulos, duplicados y outliers (IQR) por tabla y por columna | `src/ia_delivery/calidad.py`, `app/pestanas.py` | rama `pol` |
 | **Animaciones** (ver la lista debajo) | `app/animaciones.py` | [#10](https://github.com/marcfg2002/IA-Delivery-Routes/issues/10) · `10-simulador-animaciones-y-pulido-visual` |
-| **La ruta en 3D** (ver la lista debajo) | `app/animaciones.py`, `app/mapa3d.py` | [#11](https://github.com/marcfg2002/IA-Delivery-Routes/issues/11) · `11-simulador-mapa-3d-con-las-rutas-desde-mataro` |
+| **La ruta en 3D** (ver la lista debajo) | `app/animaciones.py` | [#11](https://github.com/marcfg2002/IA-Delivery-Routes/issues/11) · `11-simulador-mapa-3d-con-las-rutas-desde-mataro` |
 
 Las animaciones:
 
@@ -177,8 +175,8 @@ Las animaciones:
 
 La ruta en 3D:
 
-- La entrada se ve en perspectiva: un camión recorre una carretera que se aleja desde Mataró y, al final, gira hasta quedar de frente.
-- El mapa 3D (pydeck) dibuja arcos desde Mataró y una columna por destino.
+- La entrada se ve en perspectiva: un camión recorre una carretera que se aleja desde Mataró.
+- Cada parada se levanta de cara al usuario y, al final, la carretera gira hasta quedar de frente.
 
 Las animaciones solo usan `transform` y `opacity`, y se desactivan si el sistema pide reducir el movimiento.
 
