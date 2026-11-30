@@ -1,10 +1,14 @@
 """Prueba de integración del simulador: la app arranca y muestra los datos sin errores."""
 import re
+import sys
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
 from ia_delivery.analisis import MetodoCorrelacion
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+from mapa3d import VistaMapa  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1] / "app" / "app.py"
 
@@ -56,6 +60,15 @@ def test_el_minimo_se_anima_al_cambiar_la_capacidad():
     assert "parada final cambio-" in _html(at)
     at.run()
     assert "parada final cambio-" not in _html(at)
+
+
+def test_mapa_abre_en_3d_y_se_puede_pasar_a_2d():
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert at.radio(key="vista_mapa").value is VistaMapa.TRES_D
+    assert "La altura de cada columna" in _html(at)
+    at.radio(key="vista_mapa").set_value(VistaMapa.DOS_D).run()
+    assert not at.exception
+    assert "El tamaño del punto indica las unidades del pedido" in _html(at)
 
 
 def test_pestanas_de_analisis_y_calidad():

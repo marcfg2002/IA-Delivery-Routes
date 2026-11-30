@@ -37,6 +37,8 @@ from animaciones import (  # noqa: E402
     css_mapa,
     estado_animacion,
 )
+from formato import miles  # noqa: E402
+from mapa3d import VistaMapa, mapa_3d  # noqa: E402
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
 
@@ -95,6 +97,21 @@ section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
 .stTabs [data-baseweb="tab-list"] {{ gap: 1.6rem; border-bottom: 1px solid {LINEA}; }}
 .stTabs [data-baseweb="tab"] p {{ font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 1rem; }}
 
+/* Selectores en píldoras (vista del mapa y coeficiente de correlación) */
+.st-key-vista_mapa [role="radiogroup"], .st-key-metodo_correlacion [role="radiogroup"] {{ gap: .45rem; }}
+.st-key-vista_mapa [data-testid="stRadioOption"], .st-key-metodo_correlacion [data-testid="stRadioOption"] {{
+    border: 1.5px solid {LINEA}; border-radius: 999px; padding: .3rem .9rem; margin: 0; background: white;
+    cursor: pointer; transition: transform .15s ease; }}
+.st-key-vista_mapa [data-testid="stRadioOption"] > div > div:first-child,
+.st-key-metodo_correlacion [data-testid="stRadioOption"] > div > div:first-child {{ display: none; }}
+.st-key-vista_mapa [data-testid="stRadioOption"]:hover,
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:hover {{ transform: translateY(-1px); }}
+.st-key-vista_mapa [data-testid="stRadioOption"]:has(input:checked),
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) {{
+    background: {RUTA}; border-color: {RUTA}; }}
+.st-key-vista_mapa [data-testid="stRadioOption"]:has(input:checked) p,
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) p {{ color: white; font-weight: 600; }}
+
 /* Leyenda del mapa */
 .leyenda {{ display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .85rem; color: #4E6A70; margin: .2rem 0 .8rem; }}
 .leyenda span {{ display: inline-flex; align-items: center; gap: .4rem; }}
@@ -124,10 +141,6 @@ def cargar(nombre_tabla: str) -> pd.DataFrame:
 def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     """Mínimo de viajes por capacidad, sin tener en cuenta distancias ni caducidad."""
     return math.ceil(unidades_totales / capacidad)
-
-
-def miles(n: float) -> str:
-    return f"{n:,.0f}".replace(",", ".")
 
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
@@ -227,11 +240,21 @@ tab_mapa, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
     ["Mapa", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"])
 
 with tab_mapa:
+    vista = st.radio("Vista del mapa", list(VistaMapa), key="vista_mapa", format_func=lambda v: v.etiqueta,
+                     horizontal=True, label_visibility="collapsed")
+    tres_d = vista is VistaMapa.TRES_D
     leyenda = "".join(
         f'<span><i style="background:{franja.color}"></i>{franja.etiqueta}</span>' for franja in FranjaDistancia)
-    st.markdown(f'<div class="leyenda">{leyenda}<span>El tamaño del punto indica las unidades del pedido.'
-                '</span></div>', unsafe_allow_html=True)
-    st_folium(crear_mapa(pedidos, velocidad), height=560, use_container_width=True, returned_objects=[])
+    tamano = ("La altura de cada columna indica las unidades del destino y el grosor del arco, las del pedido."
+              if tres_d else "El tamaño del punto indica las unidades del pedido.")
+    st.markdown(f'<div class="leyenda">{leyenda}<span>{tamano}</span></div>', unsafe_allow_html=True)
+    if tres_d:
+        st.pydeck_chart(mapa_3d(pedidos, velocidad), height=560, width="stretch")
+        st.caption("Arrastra para moverte y usa la rueda para acercarte; con el botón derecho (o Ctrl + arrastrar) "
+                   "giras e inclinas la vista. Los arcos son trayectos directos desde Mataró: cuando esté el "
+                   "optimizador, serán las rutas de cada camión.")
+    else:
+        st_folium(crear_mapa(pedidos, velocidad), height=560, use_container_width=True, returned_objects=[])
 
 with tab_pedidos:
     tabla = pedidos.assign(

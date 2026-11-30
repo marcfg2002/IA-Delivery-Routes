@@ -10,7 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from animaciones import (  # noqa: E402
     CLASES_CAMBIO,
     CSS_ANIMACIONES,
+    DURACION_APARECER_S,
     DURACION_CIFRA_S,
+    FIN_ENTRADA_S,
+    INICIO_GIRO_S,
     DURACION_RUTA_S,
     INICIO_RUTA_S,
     NUM_PARADAS,
@@ -60,6 +63,18 @@ def test_el_camion_llega_a_cada_parada_en_orden():
 
 def test_la_entrada_dura_menos_de_dos_segundos():
     assert llegada_s(NUM_PARADAS - 1) + DURACION_CIFRA_S < DURACION_MAXIMA_ENTRADA_S
+    assert FIN_ENTRADA_S < DURACION_MAXIMA_ENTRADA_S
+
+
+def test_la_carretera_gira_cuando_ya_han_aparecido_todas_las_paradas():
+    assert INICIO_GIRO_S > llegada_s(NUM_PARADAS - 1) + DURACION_APARECER_S
+
+
+def test_entrada_en_3d_con_cada_parada_de_cara():
+    assert "perspective(" in CSS_ANIMACIONES and "preserve-3d" in CSS_ANIMACIONES
+    assert "@keyframes carretera-3d" in CSS_ANIMACIONES
+    for k in range(1, NUM_PARADAS + 1):
+        assert f"@keyframes de-cara-{k}" in CSS_ANIMACIONES
 
 
 def test_entrada_solo_la_primera_vez():
