@@ -1,9 +1,12 @@
 """
 Simulador de rutas de IA DELIVERY SL.
 
-Muestra los pedidos pendientes sobre el mapa y permite fijar los parámetros de
-la flota. El cálculo de rutas se conectará cuando esté el optimizador
-(src/ia_delivery/optimizador.py).
+Muestra los pedidos pendientes sobre el mapa, permite fijar los parámetros de
+la flota y enseña el análisis y la calidad de los datos. El cálculo de rutas se
+conectará cuando esté el optimizador (src/ia_delivery/optimizador.py).
+
+Regla de clase: el dashboard no hace ingeniería de datos. Solo lee la capa Gold
+(data/gold, generada con `python -m ia_delivery.gold`) y la dibuja.
 
 Ejecutar desde la raíz del proyecto:
     streamlit run app/app.py
@@ -19,21 +22,17 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-ROOT = Path(__file__).resolve().parents[1]
+APP_DIR = Path(__file__).resolve().parent
+ROOT = APP_DIR.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(APP_DIR))
 
-from ia_delivery.data import MATARO_LAT, MATARO_LON, build_orders, load_tables  # noqa: E402
+from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
+from ia_delivery.gold import TablaGold, leer_gold  # noqa: E402
+from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
+from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
 
 st.set_page_config(page_title="Planificador de rutas · IA DELIVERY", page_icon="🚚", layout="wide")
-
-# --- Paleta (cadena de frío) ---------------------------------------------------
-PETROLEO = "#12343B"   # texto
-RUTA = "#0E7C86"       # color principal
-HIELO = "#F3F6F7"      # fondo
-LINEA = "#D5DEE0"      # bordes y líneas
-CADUCIDAD = "#D99A00"  # solo para lo relacionado con caducidad
-# Escala de distancia a Mataró (de cerca a lejos), del turquesa claro al petróleo
-ESCALA_DISTANCIA = [(250, "#7FD1D6"), (500, "#2FA7B0"), (750, "#0E7C86"), (10_000, "#0B4F58")]
 
 CSS = f"""
 <style>
@@ -98,6 +97,10 @@ section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
               border-radius: 0 6px 6px 0; font-size: .92rem; color: #5A4300; margin-top: 1rem; max-width: 70ch; }}
 .como {{ max-width: 70ch; }}
 
+/* Recuadro de conclusión (análisis y calidad de datos) */
+.recuadro {{ border-left: 4px solid {RUTA}; background: #E6F2F3; padding: .8rem 1rem; border-radius: 0 6px 6px 0;
+             font-size: .92rem; color: {PETROLEO}; margin-top: 1rem; max-width: 85ch; }}
+
 :focus-visible {{ outline: 2px solid {CADUCIDAD} !important; outline-offset: 2px; }}
 </style>
 """
@@ -105,13 +108,9 @@ section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
 
 # --- Datos -----------------------------------------------------------------
 @st.cache_data
-def cargar_pedidos() -> pd.DataFrame:
-    """Una fila por pedido con unidades, distancia a Mataró y margen de caducidad."""
-    tablas = load_tables(ROOT / "data" / "processed")
-    pedidos = build_orders(tablas)
-    provincias = tablas["Provincias"].set_index("IdProvincia")["Nombre"]
-    pedidos["Provincia"] = pedidos["IdProvincia"].map(provincias)
-    return pedidos
+def cargar(nombre_tabla: str) -> pd.DataFrame:
+    """Lee una tabla Gold ya preparada: pedidos, calidad, outliers o correlaciones."""
+    return leer_gold(TablaGold(nombre_tabla))
 
 
 def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
@@ -121,10 +120,6 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
 
 def miles(n: float) -> str:
     return f"{n:,.0f}".replace(",", ".")
-
-
-def color_distancia(km: float) -> str:
-    return next(color for limite, color in ESCALA_DISTANCIA if km < limite)
 
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
@@ -150,7 +145,7 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
         radio = 5 + 7 * (p.Unidades - u_min) / (u_max - u_min)  # tamaño según unidades
         folium.CircleMarker(
             [p.Latitud, p.Longitud], radius=radio, color="white", weight=1.5,
-            fill=True, fill_color=color_distancia(p.DistanciaKm), fill_opacity=0.9,
+            fill=True, fill_color=FranjaDistancia.de(p.DistanciaKm).color, fill_opacity=0.9,
             tooltip=folium.Tooltip(
                 f"<b>Pedido {p.IdPedido}</b>, {p.Provincia}<br>"
                 f"{miles(p.Unidades)} unidades<br>"
@@ -173,10 +168,14 @@ with st.sidebar:
     coste_km = st.number_input("Coste por kilómetro (€)", min_value=0.10, max_value=10.0, value=1.20,
                                step=0.05, format="%.2f")
     st.write("")
-    calcular = st.button("Calcular rutas", type="primary", use_container_width=True)
+    calcular = st.button("Calcular rutas", type="primary", width="stretch")
 
 # --- Cabecera y tira de expedición --------------------------------------------
-pedidos = cargar_pedidos()
+try:
+    pedidos = cargar(TablaGold.PEDIDOS.value)
+except FileNotFoundError as error:
+    st.error(f"Los datos del simulador no están preparados. {error}")
+    st.stop()
 unidades = pedidos["Unidades"].sum()
 minimo = cota_inferior_camiones(unidades, capacidad)
 
@@ -206,13 +205,12 @@ if calcular:
     st.info("El cálculo de rutas todavía no está conectado. Cuando lo esté, aquí verás la ruta de cada camión.")
 
 # --- Pestañas ------------------------------------------------------------------
-tab_mapa, tab_pedidos, tab_como = st.tabs(["Mapa", "Pedidos", "Cómo funciona"])
+tab_mapa, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
+    ["Mapa", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"])
 
 with tab_mapa:
     leyenda = "".join(
-        f'<span><i style="background:{c}"></i>{txt}</span>'
-        for txt, c in [("menos de 250 km", ESCALA_DISTANCIA[0][1]), ("de 250 a 500 km", ESCALA_DISTANCIA[1][1]),
-                       ("de 500 a 750 km", ESCALA_DISTANCIA[2][1]), ("más de 750 km", ESCALA_DISTANCIA[3][1])])
+        f'<span><i style="background:{franja.color}"></i>{franja.etiqueta}</span>' for franja in FranjaDistancia)
     st.markdown(f'<div class="leyenda">{leyenda}<span>El tamaño del punto indica las unidades del pedido.'
                 '</span></div>', unsafe_allow_html=True)
     st_folium(crear_mapa(pedidos, velocidad), height=560, use_container_width=True, returned_objects=[])
@@ -224,7 +222,7 @@ with tab_pedidos:
     )[["IdPedido", "Provincia", "Unidades", "DistanciaKm", "HorasIda", "CosteIdaVuelta", "MargenJITDias"]]
     st.dataframe(
         tabla.sort_values("DistanciaKm", ascending=False), hide_index=True, height=560,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "IdPedido": st.column_config.NumberColumn("Pedido", format="%d"),
             "Unidades": st.column_config.ProgressColumn(
@@ -239,6 +237,12 @@ with tab_pedidos:
         },
     )
 
+with tab_analisis:
+    pestana_analisis(pedidos, cargar(TablaGold.CORRELACIONES.value))
+
+with tab_calidad:
+    pestana_calidad(cargar(TablaGold.CALIDAD.value), cargar(TablaGold.OUTLIERS.value))
+
 with tab_como:
     st.markdown(
         '<div class="como">\n\n'
@@ -250,7 +254,14 @@ with tab_como:
         "El número real será mayor, porque además hay que respetar las distancias y la caducidad.\n\n"
         "#### Qué falta\n"
         "El botón *Calcular rutas* conectará con el optimizador, que agrupará los pedidos en rutas y "
-        "dirá cuántos camiones hacen falta de verdad.\n\n</div>", unsafe_allow_html=True)
+        "dirá cuántos camiones hacen falta de verdad.\n\n"
+        "#### De dónde salen los datos\n"
+        "Los datos se organizan en tres capas, de lo más crudo a lo más útil:\n\n"
+        "- **Bronze** (`data/raw`): el script SQL original de la base de datos, que nunca se modifica.\n"
+        "- **Silver** (`data/processed`): una tabla limpia por cada tabla de la base de datos.\n"
+        "- **Gold** (`data/gold`): lo que usa esta página, ya calculado (pedidos, calidad de datos, "
+        "outliers y correlaciones). La página solo lee y dibuja: no prepara datos al abrirse.\n\n</div>",
+        unsafe_allow_html=True)
     st.markdown(
         '<div class="caducidad">Todos los pedidos llevan productos que caducan a los 7 días. '
         'Por eso la fabricación se planifica para que todo termine a la vez y el camión salga con '
