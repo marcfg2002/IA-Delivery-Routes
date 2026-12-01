@@ -152,6 +152,43 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | | 6 | Análisis de rendimiento | ⏳ |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |
 
+## Trabajo de Pol
+
+Lo que ha hecho Pol Carvajal en el prototipo, dónde está cada parte y en qué issue o rama:
+
+| Qué | Dónde | Issue / rama |
+|---|---|---|
+| Ejemplo mínimo de OR-Tools: 1 camión, Mataró y 5 destinos inventados (la ruta óptima se comprueba por fuerza bruta) | `src/ia_delivery/ejemplo_ortools.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Capa **Gold** en Parquet: el simulador solo lee datos ya preparados («el dashboard no hace ingeniería de datos») | `src/ia_delivery/gold.py`, `data/gold/` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Pestaña **Análisis** (EDA): histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall) | `src/ia_delivery/analisis.py`, `app/pestanas.py`, `app/graficos.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Pestaña **Calidad de datos**: % de nulos, duplicados y outliers (IQR) por tabla y por columna | `src/ia_delivery/calidad.py`, `app/pestanas.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| **Animaciones** (ver la lista debajo) | `app/animaciones.py` | [#10](https://github.com/marcfg2002/IA-Delivery-Routes/issues/10) · `10-simulador-animaciones-y-pulido-visual` |
+| **La ruta en 3D** (ver la lista debajo) | `app/animaciones.py` | [#11](https://github.com/marcfg2002/IA-Delivery-Routes/issues/11) · `11-simulador-mapa-3d-con-las-rutas-desde-mataro` |
+
+Las animaciones:
+
+- Las cifras cuentan desde 0 al abrir la página.
+- El mínimo de camiones late al cambiar la capacidad.
+- Los pedidos brotan en el mapa en oleadas por distancia.
+- Las pestañas entran con un fundido.
+- Los gráficos se resaltan al pasar el ratón.
+
+La ruta en 3D:
+
+- La entrada se ve en perspectiva: un camión recorre una carretera que se aleja desde Mataró.
+- Cada parada se levanta de cara al usuario y, al final, la carretera gira hasta quedar de frente.
+
+Las animaciones solo usan `transform` y `opacity`, y se desactivan si el sistema pide reducir el movimiento.
+
+**Forma de trabajar:** cada tarea sigue el mismo camino.
+
+1. Se abre una issue.
+2. Se crea una rama con su número (`N-titulo`).
+3. Se hacen commits pequeños.
+4. Se abre una PR a `main` con `Closes #N`.
+
+Todo va con tests (`python -m pytest tests`).
+
 ## Autores
 
 Marc Fernández González · Pol Carvajal García · Javier Givica Ferrer

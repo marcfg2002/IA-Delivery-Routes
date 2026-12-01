@@ -37,6 +37,7 @@ from animaciones import (  # noqa: E402
     css_mapa,
     estado_animacion,
 )
+from formato import miles  # noqa: E402
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
 
@@ -95,6 +96,16 @@ section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
 .stTabs [data-baseweb="tab-list"] {{ gap: 1.6rem; border-bottom: 1px solid {LINEA}; }}
 .stTabs [data-baseweb="tab"] p {{ font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 1rem; }}
 
+/* Selector del coeficiente de correlación en píldoras */
+.st-key-metodo_correlacion [role="radiogroup"] {{ gap: .45rem; }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"] {{
+    border: 1.5px solid {LINEA}; border-radius: 999px; padding: .3rem .9rem; margin: 0; background: white;
+    cursor: pointer; transition: transform .15s ease; }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"] > div > div:first-child {{ display: none; }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:hover {{ transform: translateY(-1px); }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) {{ background: {RUTA}; border-color: {RUTA}; }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) p {{ color: white; font-weight: 600; }}
+
 /* Leyenda del mapa */
 .leyenda {{ display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .85rem; color: #4E6A70; margin: .2rem 0 .8rem; }}
 .leyenda span {{ display: inline-flex; align-items: center; gap: .4rem; }}
@@ -124,10 +135,6 @@ def cargar(nombre_tabla: str) -> pd.DataFrame:
 def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     """Mínimo de viajes por capacidad, sin tener en cuenta distancias ni caducidad."""
     return math.ceil(unidades_totales / capacidad)
-
-
-def miles(n: float) -> str:
-    return f"{n:,.0f}".replace(",", ".")
 
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:

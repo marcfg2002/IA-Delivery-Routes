@@ -14,8 +14,17 @@ from string import Template
 from paleta import HIELO, PETROLEO, RUTA, FranjaDistancia
 
 INICIO_RUTA_S = 0.15     # el camión sale de Mataró
-DURACION_RUTA_S = 1.1    # de Mataró a la última parada
+DURACION_RUTA_S = 1.0    # de Mataró a la última parada
 DURACION_CIFRA_S = 0.65  # cada cifra cuenta desde 0 al llegar el camión
+# Entrada en 3D: la tira empieza girada como una carretera que se aleja desde Mataró, cada
+# parada se levanta de cara al usuario al llegar el camión y al final la carretera gira de frente
+DURACION_APARECER_S = 0.2
+INICIO_GIRO_S = 1.4
+DURACION_GIRO_S = 0.5
+FIN_ENTRADA_S = INICIO_GIRO_S + DURACION_GIRO_S
+GIRO_Y_GRADOS = 52       # la carretera se aleja hacia la derecha
+GIRO_X_GRADOS = -7       # y sube un poco hacia el horizonte (más, y taparía la cabecera)
+PERSPECTIVA_PX = 850
 NUM_PARADAS = 5
 MAX_GRUPOS = 3           # cifras de hasta 999.999.999
 INICIO_MAPA_S = 0.2      # primera oleada de pedidos en el mapa
@@ -40,7 +49,7 @@ CAMION_SVG = (
 )
 # Cortina que destapa la ruta y camión que la recorre (solo en la entrada)
 RECORRIDO_HTML = (
-    '<div class="cortina"></div>'
+    '<div class="calzada"></div><div class="cortina"></div>'
     f'<div class="camino"><div class="recorrido"><span class="camion">{CAMION_SVG}</span></div></div>'
 )
 
@@ -102,6 +111,31 @@ def _retrasos_paradas() -> str:
     return "\n".join(reglas)
 
 
+def _escena_3d() -> str:
+    """Keyframes de la carretera en 3D y de cada parada, que gira al revés para mirar de frente."""
+    girada = f"perspective({PERSPECTIVA_PX}px) rotateX({GIRO_X_GRADOS}deg) rotateY({GIRO_Y_GRADOS}deg)"
+    de_frente = f"perspective({PERSPECTIVA_PX}px) rotateX(0deg) rotateY(0deg)"
+    contra = f"rotateY({-GIRO_Y_GRADOS}deg) rotateX({-GIRO_X_GRADOS}deg)"  # deshace el giro de la tira
+    recta = "rotateY(0deg) rotateX(0deg)"
+    quieta = 100 * INICIO_GIRO_S / FIN_ENTRADA_S
+    reglas = [
+        f"@keyframes carretera-3d {{ 0% {{ transform: {girada}; }} {quieta:.1f}% {{ transform: {girada}; }} "
+        f"100% {{ transform: {de_frente}; }} }}",
+        f".tira.intro {{ animation: carretera-3d {FIN_ENTRADA_S:.2f}s ease-in-out backwards; }}",
+    ]
+    for k in range(1, NUM_PARADAS + 1):
+        llega = llegada_s(k - 1)
+        dura = FIN_ENTRADA_S - llega
+        aparece, gira = 100 * DURACION_APARECER_S / dura, 100 * (INICIO_GIRO_S - llega) / dura
+        reglas.append(
+            f"@keyframes de-cara-{k} {{ 0% {{ opacity: 0; transform: {contra}; }} "
+            f"{aparece:.1f}% {{ opacity: 1; transform: {contra}; }} {gira:.1f}% {{ opacity: 1; transform: {contra}; }} "
+            f"100% {{ opacity: 1; transform: {recta}; }} }}")
+        reglas.append(f".tira.intro .parada:nth-child({k}) {{ animation: de-cara-{k} {dura:.2f}s ease-in-out "
+                      f"{llega:.2f}s backwards; }}")
+    return "\n".join(reglas)
+
+
 _CSS_PAGINA = Template("""
 <style>
 /* ===== Animaciones (issue #10): solo transform y opacity ===== */
@@ -150,6 +184,15 @@ _CSS_PAGINA = Template("""
 .tira .camion { position: absolute; right: -17px; top: 0; width: 34px; height: 24px; }
 .tira .camion svg { display: block; animation: traqueteo .18s ease-in-out infinite alternate; }
 
+/* Escena 3D: la tira gira en perspectiva alrededor de Mataró; las paradas miran siempre de frente */
+.tira.intro { transform-style: preserve-3d; transform-origin: 10% 14px; }
+.tira.intro .parada { transform-origin: 50% 14px; }
+.tira.intro .camino, .tira.intro .recorrido { transform-style: preserve-3d; }
+.tira .calzada { position: absolute; left: 7%; right: 7%; top: 0; height: 30px; border-radius: 15px;
+                 background: linear-gradient(180deg, #DCE5E7, #C9D6D9); pointer-events: none;
+                 transform: translateZ(-20px); animation: aparcar .45s ease-in ${giro_s}s both; }
+$escena
+
 .tira.intro .parada .punto { animation: brotar .45s cubic-bezier(.34, 1.56, .64, 1) backwards; }
 .tira.intro .parada.origen .punto { animation-name: brotar-rombo; }
 .tira.intro .parada .valor, .tira.intro .parada .que, .tira.intro .parada .nota { animation: subir .45s ease-out backwards; }
@@ -192,16 +235,19 @@ section[data-testid="stSidebar"] .stButton button:hover::after { transform: tran
 .leyenda i { transition: transform .2s ease; }
 .leyenda span:hover i { transform: scale(1.4); }
 
-@media (max-width: 760px) { .tira .cortina, .tira .camino { display: none !important; } }
+@media (max-width: 760px) {
+  .tira .cortina, .tira .camino, .tira .calzada { display: none !important; }
+  .tira.intro, .tira.intro .parada { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .tira .cortina, .tira .camino { display: none !important; }
+  .tira .cortina, .tira .camino, .tira .calzada { display: none !important; }
 }
 </style>
 """)
 
 CSS_ANIMACIONES = _CSS_PAGINA.substitute(
-    hielo=HIELO, ruta=RUTA, retrasos=_retrasos_paradas(),
+    hielo=HIELO, ruta=RUTA, retrasos=_retrasos_paradas(), escena=_escena_3d(), giro_s=INICIO_GIRO_S,
     inicio_s=INICIO_RUTA_S, ruta_s=DURACION_RUTA_S, cifra_s=DURACION_CIFRA_S,
     fin_ruta_s=round(INICIO_RUTA_S + DURACION_RUTA_S, 2),
 )

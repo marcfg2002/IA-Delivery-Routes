@@ -10,6 +10,7 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+from formato import decimal
 from paleta import (
     CORRELACION_NEGATIVA,
     CORRELACION_NEUTRA,
@@ -39,10 +40,6 @@ def _con_estilo(grafico):
         .configure_legend(labelFont=FUENTE, titleFont=FUENTE, labelColor=TEXTO_SUAVE, titleColor=PETROLEO)
         .configure_view(stroke=None)
     )
-
-
-def _decimal_es(valor: float) -> str:
-    return f"{valor:.2f}".replace(".", ",")
 
 
 def _foco(nearest: bool = False):
@@ -110,7 +107,7 @@ def mapa_calor_correlacion(matriz: pd.DataFrame):
         .rename_axis(index="Fila", columns="Columna")
         .stack().rename("Valor").reset_index()
     )
-    largo = largo.assign(Texto=largo["Valor"].map(_decimal_es))
+    largo = largo.assign(Texto=largo["Valor"].map(decimal))
     base = alt.Chart(largo).encode(
         x=alt.X("Columna:N", sort=orden, title=None,
                 axis=alt.Axis(labelAngle=-40, labelOverlap=False, domain=False, ticks=False)),
