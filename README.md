@@ -188,7 +188,7 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | 🟡 Repo y requisitos hechos; faltan diagramas |
 | | 2 | Carga de la BBDD, estudio previo y generación de escenarios | 🟡 Carga y estudio previo hechos; faltan escenarios |
 | 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
-| | 4 | Restricciones de capacidad y caducidad, flota mínima | 🟡 Hecho con distancia en línea recta; faltan las distancias por carretera y conectarlo al simulador |
+| | 4 | Restricciones de capacidad y caducidad, flota mínima | ✅ Con km por carretera (OSRM) y conectado al simulador: 44 camiones, todos los pedidos a tiempo |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | 🟡 Primeros tests de la carga |
 | | 6 | Análisis de rendimiento | ⏳ |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |

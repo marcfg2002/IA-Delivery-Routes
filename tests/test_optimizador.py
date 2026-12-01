@@ -8,7 +8,7 @@ import pytest
 import ia_delivery.optimizador as optimizador
 from ia_delivery.data import MATARO_LAT, MATARO_LON, haversine_km
 from ia_delivery.gold import TablaGold, leer_gold
-from ia_delivery.optimizador import _repartir_carga, describir_plan, resolver
+from ia_delivery.optimizador import CAPACIDAD_POR_DEFECTO, _repartir_carga, describir_plan, resolver
 
 TIEMPO_TEST_S = 1
 
@@ -333,3 +333,19 @@ def test_pedidos_reales_no_bajan_del_minimo_teorico(caso_real):
     pedidos, plan = caso_real
 
     assert plan.num_camiones >= math.ceil(pedidos["Unidades"].sum() / CAPACIDAD_REAL)
+
+
+def test_con_la_matriz_de_carretera_usa_sus_km():
+    from ia_delivery.gold import leer_matriz_carretera
+
+    pedidos = leer_gold(TablaGold.PEDIDOS)
+    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=leer_matriz_carretera())
+    recta = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1)
+    assert not plan.pedidos_sin_servir
+    assert plan.km_totales > recta.km_totales  # por carretera siempre es más largo
+
+
+def test_rechaza_una_matriz_sin_los_destinos():
+    pedidos = leer_gold(TablaGold.PEDIDOS).head(3)
+    with pytest.raises(ValueError, match="matriz de km"):
+        resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=pd.DataFrame([[0.0]], index=["Mataró"], columns=["Mataró"]))

@@ -26,11 +26,23 @@ def test_app_arranca_sin_errores():
     assert '<span class="sr">133</span>' in html  # pedidos pendientes (cifra animada, texto real oculto)
 
 
-def test_boton_calcular_avisa_que_falta_el_optimizador():
-    at = AppTest.from_file(str(APP), default_timeout=60).run()
+def test_boton_calcular_muestra_el_plan_de_rutas():
+    at = AppTest.from_file(str(APP), default_timeout=180).run()
     at.sidebar.button[0].click().run()
     assert not at.exception
-    assert "todavía no está conectado" in at.info[0].value
+    html = _html(at)
+    camiones = int(re.search(r'<div class="cifra ruta">(\d+)</div>', html).group(1))
+    assert camiones >= _minimo_camiones(at)
+    assert "133/133" in html  # todos los pedidos servidos
+    assert "Todos los pedidos llegan antes de caducar." in html
+    assert len(at.dataframe[0].value) == camiones  # pestaña Rutas: una fila por camión
+
+
+def test_si_cambia_la_flota_el_plan_queda_viejo():
+    at = AppTest.from_file(str(APP), default_timeout=180).run()
+    at.sidebar.button[0].click().run()
+    at.sidebar.number_input[1].set_value(70).run()
+    assert 'class="plan viejo"' in _html(at)
 
 
 def test_minimo_de_camiones_cambia_con_la_capacidad():
@@ -60,7 +72,7 @@ def test_el_minimo_se_anima_al_cambiar_la_capacidad():
 
 def test_pestanas_de_analisis_y_calidad():
     at = AppTest.from_file(str(APP), default_timeout=60).run()
-    assert [t.label for t in at.tabs] == ["Mapa", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"]
+    assert [t.label for t in at.tabs] == ["Mapa", "Rutas", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"]
 
 
 def test_analisis_cambia_de_coeficiente_de_correlacion():

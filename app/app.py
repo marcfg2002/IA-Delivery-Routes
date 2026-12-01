@@ -2,8 +2,8 @@
 Simulador de rutas de IA DELIVERY SL.
 
 Muestra los pedidos pendientes sobre el mapa, permite fijar los parámetros de
-la flota y enseña el análisis y la calidad de los datos. El cálculo de rutas se
-conectará cuando esté el optimizador (src/ia_delivery/optimizador.py).
+la flota, calcula las rutas con el optimizador (src/ia_delivery/optimizador.py) y
+enseña el análisis y la calidad de los datos. Las distancias son por carretera (OSRM).
 
 Regla de clase: el dashboard no hace ingeniería de datos. Solo lee la capa Gold
 (data/gold, generada con `python -m ia_delivery.gold`) y la dibuja.
@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(APP_DIR))
 
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
-from ia_delivery.gold import TablaGold, leer_gold  # noqa: E402
+from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
+from ia_delivery.optimizador import HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
 from animaciones import (  # noqa: E402
     CSS_ANIMACIONES,
     RECORRIDO_HTML,
@@ -111,6 +112,15 @@ section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
 .leyenda span {{ display: inline-flex; align-items: center; gap: .4rem; }}
 .leyenda i {{ width: 12px; height: 12px; border-radius: 50%; display: inline-block; }}
 
+/* Resultado del plan */
+.plan {{ display: flex; flex-wrap: wrap; gap: 2.4rem; align-items: baseline; border: 1.5px solid {RUTA};
+         border-radius: 8px; padding: 1rem 1.4rem; margin: 0 0 1.4rem; background: white; }}
+.plan .cifra {{ font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 1.7rem; color: {PETROLEO}; line-height: 1; }}
+.plan .cifra.ruta {{ color: {RUTA}; }}
+.plan .que {{ color: #4E6A70; font-size: .85rem; margin-top: .25rem; }}
+.plan .estado {{ flex-basis: 100%; font-size: .9rem; color: {PETROLEO}; margin-top: -.6rem; }}
+.plan.viejo {{ border-style: dashed; opacity: .6; }}
+
 /* Aviso de caducidad */
 .caducidad {{ border-left: 4px solid {CADUCIDAD}; background: #FFF8E6; padding: .8rem 1rem;
               border-radius: 0 6px 6px 0; font-size: .92rem; color: #5A4300; margin-top: 1rem; max-width: 70ch; }}
@@ -137,7 +147,31 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     return math.ceil(unidades_totales / capacidad)
 
 
-def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
+@st.cache_data(show_spinner=False)
+def planificar(capacidad: int, velocidad: float, coste_km: float) -> PlanRutas:
+    """Plan de rutas con la flota mínima. Se guarda en caché: los mismos valores no se recalculan."""
+    return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
+                    coste_km=coste_km, tiempo_s=5, matriz_km=leer_matriz_carretera())
+
+
+def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.DataFrame:
+    """Una fila por camión: sus paradas, la carga y el margen que le sobra a la entrega más justa."""
+    por_id = pedidos.set_index("IdPedido")
+    filas = []
+    for ruta in plan.rutas:
+        provincias = [str(por_id.at[p, "Provincia"]) for p in ruta.paradas]
+        # Horas de volante que tenía cada pedido (días de margen x horas al día) menos las que tarda en llegar
+        holgura = min(por_id.at[p, "MargenJITDias"] * HORAS_CONDUCCION_DIA - h for p, h in zip(ruta.paradas, ruta.horas_llegada))
+        filas.append({
+            "Camion": ruta.camion, "Recorrido": " → ".join(dict.fromkeys(provincias)),
+            "Pedidos": len(ruta.paradas), "Unidades": ruta.unidades,
+            "Carga": round(100 * ruta.unidades / capacidad), "Km": round(ruta.km),
+            "Horas": round(ruta.horas, 1), "Coste": round(ruta.coste), "Holgura": round(holgura, 1),
+        })
+    return pd.DataFrame(filas)
+
+
+def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None) -> folium.Map:
     mapa = folium.Map(location=[40.3, -2.6], zoom_start=6, tiles=None)
     folium.TileLayer("OpenStreetMap", name="Mapa").add_to(mapa)
     # Fondo en grises para que destaquen los pedidos
@@ -158,17 +192,30 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float) -> folium.Map:
         ),
     ).add_to(mapa)
 
+    # Las rutas van debajo de los puntos. Se dibujan en línea recta entre paradas,
+    # pero los km y las horas del plan son por carretera.
+    if plan is not None:
+        posicion = pedidos.set_index("IdPedido")[["Latitud", "Longitud"]]
+        sede = (MATARO_LAT, MATARO_LON)
+        for ruta in plan.rutas:
+            puntos = [sede, *(tuple(posicion.loc[p]) for p in ruta.paradas), sede]
+            folium.PolyLine(
+                puntos, color=RUTA, weight=2.5, opacity=0.55,
+                tooltip=(f"<b>Camión {ruta.camion}</b><br>{len(ruta.paradas)} pedidos, "
+                         f"{miles(ruta.unidades)} unidades<br>{ruta.km:.0f} km, {ruta.horas:.1f} h"),
+            ).add_to(mapa)
+
     u_min, u_max = pedidos["Unidades"].min(), pedidos["Unidades"].max()
-    for p in pedidos.sort_values("DistanciaKm", ascending=False).itertuples():
+    for p in pedidos.sort_values("CarreteraKm", ascending=False).itertuples():
         radio = 5 + 7 * (p.Unidades - u_min) / (u_max - u_min)  # tamaño según unidades
-        franja = FranjaDistancia.de(p.DistanciaKm)
+        franja = FranjaDistancia.de(p.CarreteraKm)
         folium.CircleMarker(
             [p.Latitud, p.Longitud], radius=radio, color="white", weight=1.5,
             fill=True, fill_color=franja.color, fill_opacity=0.9, className=clase_franja(franja),
             tooltip=folium.Tooltip(
                 f"<b>Pedido {p.IdPedido}</b>, {p.Provincia}<br>"
                 f"{miles(p.Unidades)} unidades<br>"
-                f"{p.DistanciaKm:.0f} km, {p.DistanciaKm / velocidad:.1f} h de ida"),
+                f"{p.CarreteraKm:.0f} km por carretera, {p.CarreteraKm / velocidad:.1f} h de ida"),
         ).add_to(mapa)
     return mapa
 
@@ -226,35 +273,83 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True)
 
+# --- Plan de rutas ---------------------------------------------------------------
+parametros = (int(capacidad), float(velocidad), float(coste_km))
 if calcular:
-    st.info("El cálculo de rutas todavía no está conectado. Cuando lo esté, aquí verás la ruta de cada camión.")
+    with st.spinner("Buscando la flota mínima y las rutas. Tarda unos segundos…"):
+        st.session_state["plan"] = (parametros, planificar(*parametros))
+
+plan, plan_actual = None, False
+if "plan" in st.session_state:
+    parametros_plan, plan = st.session_state["plan"]
+    plan_actual = parametros_plan == parametros
+    sin_servir = len(plan.pedidos_sin_servir)
+    estado = ("Todos los pedidos llegan antes de caducar." if not sin_servir else
+              f"{sin_servir} pedidos no caben en un camión o no llegan a tiempo ni yendo solos.")
+    if not plan_actual:
+        estado = "Has cambiado la flota: pulsa «Calcular rutas» para rehacer el plan."
+    st.markdown(
+        f'<div class="{"plan" if plan_actual else "plan viejo"}">'
+        f'<div><div class="cifra ruta">{plan.num_camiones}</div><div class="que">camiones necesarios</div></div>'
+        f'<div><div class="cifra">{miles(round(plan.km_totales))}</div><div class="que">km por carretera</div></div>'
+        f'<div><div class="cifra">{miles(round(plan.coste_total))} €</div><div class="que">coste total</div></div>'
+        f'<div><div class="cifra">{len(pedidos) - sin_servir}/{len(pedidos)}</div>'
+        f'<div class="que">pedidos servidos</div></div>'
+        f'<div class="estado">{estado}</div></div>',
+        unsafe_allow_html=True)
 
 # --- Pestañas ------------------------------------------------------------------
-tab_mapa, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
-    ["Mapa", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"])
+tab_mapa, tab_rutas, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
+    ["Mapa", "Rutas", "Pedidos", "Análisis", "Calidad de datos", "Cómo funciona"])
 
 with tab_mapa:
     leyenda = "".join(
         f'<span><i style="background:{franja.color}"></i>{franja.etiqueta}</span>' for franja in FranjaDistancia)
+    nota_rutas = ("<span>Las líneas son las rutas de cada camión (dibujadas en línea recta entre paradas)."
+                  "</span>" if plan_actual else "")
     st.markdown(f'<div class="leyenda">{leyenda}<span>El tamaño del punto indica las unidades del pedido.'
-                '</span></div>', unsafe_allow_html=True)
-    st_folium(crear_mapa(pedidos, velocidad), height=560, use_container_width=True, returned_objects=[])
+                f'</span>{nota_rutas}</div>', unsafe_allow_html=True)
+    st_folium(crear_mapa(pedidos, velocidad, plan if plan_actual else None),
+              height=560, use_container_width=True, returned_objects=[])
+
+with tab_rutas:
+    if not plan_actual:
+        st.markdown("Pulsa **Calcular rutas** en la barra lateral para ver qué hace cada camión.")
+    else:
+        rutas = tabla_rutas(plan, pedidos, int(capacidad))
+        st.dataframe(
+            rutas, hide_index=True, height=560, width="stretch",
+            column_config={
+                "Camion": st.column_config.NumberColumn("Camión", format="%d"),
+                "Recorrido": st.column_config.TextColumn("Recorrido desde Mataró", width="large"),
+                "Pedidos": st.column_config.NumberColumn("Pedidos", format="%d"),
+                "Unidades": None,
+                "Carga": st.column_config.ProgressColumn("Carga", format="%d %%", min_value=0, max_value=100),
+                "Km": st.column_config.NumberColumn("Km (ida y vuelta)", format="%d"),
+                "Horas": st.column_config.NumberColumn("Horas de volante", format="%.1f h"),
+                "Coste": st.column_config.NumberColumn("Coste", format="%d €"),
+                "Holgura": st.column_config.NumberColumn(
+                    "Margen de caducidad", format="%.1f h",
+                    help="Horas de volante que le sobran a la entrega más justa del camión antes de caducar "
+                         "(7 días de margen, 9 h de conducción al día)."),
+            },
+        )
 
 with tab_pedidos:
     tabla = pedidos.assign(
-        HorasIda=(pedidos["DistanciaKm"] / velocidad).round(1),
-        CosteIdaVuelta=(2 * pedidos["DistanciaKm"] * coste_km).round(0),
-    )[["IdPedido", "Provincia", "Unidades", "DistanciaKm", "HorasIda", "CosteIdaVuelta", "MargenJITDias"]]
+        HorasIda=(pedidos["CarreteraKm"] / velocidad).round(1),
+        CosteIdaVuelta=(2 * pedidos["CarreteraKm"] * coste_km).round(0),
+    )[["IdPedido", "Provincia", "Unidades", "CarreteraKm", "HorasIda", "CosteIdaVuelta", "MargenJITDias"]]
     st.dataframe(
-        tabla.sort_values("DistanciaKm", ascending=False), hide_index=True, height=560,
+        tabla.sort_values("CarreteraKm", ascending=False), hide_index=True, height=560,
         width="stretch",
         column_config={
             "IdPedido": st.column_config.NumberColumn("Pedido", format="%d"),
             "Unidades": st.column_config.ProgressColumn(
                 "Unidades", format="%d", min_value=0, max_value=int(tabla["Unidades"].max())),
-            "DistanciaKm": st.column_config.ProgressColumn(
-                "Distancia a Mataró (km)", format="%.0f", min_value=0,
-                max_value=float(tabla["DistanciaKm"].max())),
+            "CarreteraKm": st.column_config.ProgressColumn(
+                "Km por carretera desde Mataró", format="%.0f", min_value=0,
+                max_value=float(tabla["CarreteraKm"].max())),
             "HorasIda": st.column_config.NumberColumn("Horas de ida", format="%.1f h"),
             "CosteIdaVuelta": st.column_config.NumberColumn("Ida y vuelta (€)", format="%.0f €",
                                                             help="Si el pedido fuera solo en un camión"),
@@ -277,9 +372,11 @@ with tab_como:
         "#### El mínimo de camiones\n"
         "Es la cuenta más sencilla: las unidades de todos los pedidos entre la capacidad de un camión. "
         "El número real será mayor, porque además hay que respetar las distancias y la caducidad.\n\n"
-        "#### Qué falta\n"
-        "El botón *Calcular rutas* conectará con el optimizador, que agrupará los pedidos en rutas y "
-        "dirá cuántos camiones hacen falta de verdad.\n\n"
+        "#### Calcular rutas\n"
+        "El optimizador (OR-Tools) agrupa los pedidos en camiones y decide el orden de las paradas. "
+        "Primero busca la flota más pequeña que respeta la capacidad y la caducidad, y después los "
+        "menos kilómetros. Los km son reales por carretera (OSRM, sobre OpenStreetMap); en el mapa las "
+        "rutas se dibujan en línea recta entre paradas.\n\n"
         "#### De dónde salen los datos\n"
         "Los datos se organizan en tres capas, de lo más crudo a lo más útil:\n\n"
         "- **Bronze** (`data/raw`): el script SQL original de la base de datos, que nunca se modifica.\n"

@@ -72,3 +72,18 @@ def test_leer_sin_generar_explica_como_hacerlo(tmp_path):
 def test_gold_del_repositorio_al_dia(gold, tabla):
     # El simulador lee data/gold: si cambian los datos o el código, hay que regenerarla
     pd.testing.assert_frame_equal(leer_gold(tabla, GOLD_DIR), gold[tabla])
+
+
+def test_pedidos_traen_los_km_por_carretera(gold):
+    pedidos = gold[TablaGold.PEDIDOS]
+    assert pedidos["CarreteraKm"].notna().all()
+    assert (pedidos["CarreteraKm"] >= 0.98 * pedidos["DistanciaKm"]).all()
+
+
+def test_matriz_carretera_ida_y_vuelta_por_parquet(gold, tmp_path):
+    from ia_delivery.carreteras import cargar_matriz_carretera
+    from ia_delivery.gold import leer_matriz_carretera
+
+    guardar_gold(gold, tmp_path)
+    pd.testing.assert_frame_equal(leer_matriz_carretera(tmp_path), cargar_matriz_carretera()[0],
+                                  check_names=False)
