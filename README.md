@@ -153,16 +153,18 @@ Mataró, a qué pedidos va cada uno y en qué orden.
   conducción al día, eso son 63 h de volante como mucho desde Mataró.
 - **Flota mínima:** primero se usan los menos camiones posibles y, con esa flota, los menos km. CP-SAT
   comprueba si la carga cabe en un camión menos y, si cabe, OR-Tools rehace las rutas.
+- **Distancias:** los km por carretera de OSRM (`carreteras.py`) si están todos los destinos; si falta
+  alguno (un escenario inventado), la línea recta para todo el plan. `plan.distancias` dice cuál se ha usado.
 
-Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (52.071 km). Es la flota
-mínima: CP-SAT demuestra que con 43 la carga no cabe.
+Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (65.282 km por carretera).
+Es la flota mínima: CP-SAT demuestra que con 43 la carga no cabe.
 
 ```bash
 python -m ia_delivery.optimizador        # 10 s por búsqueda; se puede pasar otro valor: ... optimizador 30
 ```
 
 Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, tiempo_s=10)` devuelve un
-`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir` y `rutas`. Cada ruta
+`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir`, `distancias` y `rutas`. Cada ruta
 tiene `camion`, `paradas` (IdPedido en orden), `horas_llegada`, `km`, `unidades`, `horas` y `coste`.
 
 ## Estructura
@@ -188,7 +190,7 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | 🟡 Repo y requisitos hechos; faltan diagramas |
 | | 2 | Carga de la BBDD, estudio previo y generación de escenarios | 🟡 Carga y estudio previo hechos; faltan escenarios |
 | 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
-| | 4 | Restricciones de capacidad y caducidad, flota mínima | 🟡 Hecho con distancia en línea recta; faltan las distancias por carretera y conectarlo al simulador |
+| | 4 | Restricciones de capacidad y caducidad, flota mínima | 🟡 Hecho, con distancias por carretera; falta conectarlo al simulador |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | 🟡 Primeros tests de la carga |
 | | 6 | Análisis de rendimiento | ⏳ |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |
