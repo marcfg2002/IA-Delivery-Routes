@@ -158,10 +158,10 @@ Lo que ha hecho Pol Carvajal en el prototipo, dónde está cada parte y en qué 
 
 | Qué | Dónde | Issue / rama |
 |---|---|---|
-| Ejemplo mínimo de OR-Tools: 1 camión, Mataró y 5 destinos inventados (la ruta óptima se comprueba por fuerza bruta) | `src/ia_delivery/ejemplo_ortools.py` | rama `pol` |
-| Capa **Gold** en Parquet: el simulador solo lee datos ya preparados («el dashboard no hace ingeniería de datos») | `src/ia_delivery/gold.py`, `data/gold/` | rama `pol` |
-| Pestaña **Análisis** (EDA): histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall) | `src/ia_delivery/analisis.py`, `app/pestanas.py`, `app/graficos.py` | rama `pol` |
-| Pestaña **Calidad de datos**: % de nulos, duplicados y outliers (IQR) por tabla y por columna | `src/ia_delivery/calidad.py`, `app/pestanas.py` | rama `pol` |
+| Ejemplo mínimo de OR-Tools: 1 camión, Mataró y 5 destinos inventados (la ruta óptima se comprueba por fuerza bruta) | `src/ia_delivery/ejemplo_ortools.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Capa **Gold** en Parquet: el simulador solo lee datos ya preparados («el dashboard no hace ingeniería de datos») | `src/ia_delivery/gold.py`, `data/gold/` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Pestaña **Análisis** (EDA): histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall) | `src/ia_delivery/analisis.py`, `app/pestanas.py`, `app/graficos.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
+| Pestaña **Calidad de datos**: % de nulos, duplicados y outliers (IQR) por tabla y por columna | `src/ia_delivery/calidad.py`, `app/pestanas.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
 | **Animaciones** (ver la lista debajo) | `app/animaciones.py` | [#10](https://github.com/marcfg2002/IA-Delivery-Routes/issues/10) · `10-simulador-animaciones-y-pulido-visual` |
 | **La ruta en 3D** (ver la lista debajo) | `app/animaciones.py` | [#11](https://github.com/marcfg2002/IA-Delivery-Routes/issues/11) · `11-simulador-mapa-3d-con-las-rutas-desde-mataro` |
 
