@@ -124,6 +124,28 @@ Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la
 streamlit run app/app.py
 ```
 
+## Optimizador de rutas
+
+`src/ia_delivery/optimizador.py` calcula el plan de reparto con OR-Tools: cuántos camiones salen de
+Mataró, a qué pedidos va cada uno y en qué orden.
+
+- **Capacidad:** ningún camión lleva más unidades de las que caben.
+- **Caducidad:** cada entrega llega antes de que caduque el producto. Con 7 días de margen y 9 h de
+  conducción al día, eso son 63 h de volante como mucho desde Mataró.
+- **Flota mínima:** primero se usan los menos camiones posibles y, con esa flota, los menos km. CP-SAT
+  comprueba si la carga cabe en un camión menos y, si cabe, OR-Tools rehace las rutas.
+
+Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (52.071 km). Es la flota
+mínima: CP-SAT demuestra que con 43 la carga no cabe.
+
+```bash
+python -m ia_delivery.optimizador        # 10 s por búsqueda; se puede pasar otro valor: ... optimizador 30
+```
+
+Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, tiempo_s=10)` devuelve un
+`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir` y `rutas`. Cada ruta
+tiene `camion`, `paradas` (IdPedido en orden), `horas_llegada`, `km`, `unidades`, `horas` y `coste`.
+
 ## Estructura
 
 ```
@@ -146,8 +168,8 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 |---|---|---|---|
 | 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | 🟡 Repo y requisitos hechos; faltan diagramas |
 | | 2 | Carga de la BBDD, estudio previo y generación de escenarios | 🟡 Carga y estudio previo hechos; faltan escenarios |
-| 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ⏳ |
-| | 4 | Restricciones de capacidad y caducidad, flota mínima | ⏳ |
+| 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
+| | 4 | Restricciones de capacidad y caducidad, flota mínima | 🟡 Hecho con distancia en línea recta; faltan las distancias por carretera y conectarlo al simulador |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | 🟡 Primeros tests de la carga |
 | | 6 | Análisis de rendimiento | ⏳ |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |
@@ -164,6 +186,7 @@ Lo que ha hecho Pol Carvajal en el prototipo, dónde está cada parte y en qué 
 | Pestaña **Calidad de datos**: % de nulos, duplicados y outliers (IQR) por tabla y por columna | `src/ia_delivery/calidad.py`, `app/pestanas.py` | [#12](https://github.com/marcfg2002/IA-Delivery-Routes/issues/12) · rama `pol` |
 | **Animaciones** (ver la lista debajo) | `app/animaciones.py` | [#10](https://github.com/marcfg2002/IA-Delivery-Routes/issues/10) · `10-simulador-animaciones-y-pulido-visual` |
 | **La ruta en 3D** (ver la lista debajo) | `app/animaciones.py` | [#11](https://github.com/marcfg2002/IA-Delivery-Routes/issues/11) · `11-simulador-mapa-3d-con-las-rutas-desde-mataro` |
+| **Optimizador de rutas** con capacidad, caducidad y flota mínima (OR-Tools + CP-SAT) | `src/ia_delivery/optimizador.py` | [#16](https://github.com/marcfg2002/IA-Delivery-Routes/issues/16) · `16-optimizador-rutas-con-capacidad-caducidad-y-flota-minima` |
 
 Las animaciones:
 
