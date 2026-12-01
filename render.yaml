@@ -1,0 +1,14 @@
+# Despliegue del simulador en Render (https://render.com), como vimos en clase.
+# Render lo lee al crear el servicio con «New > Blueprint»; también sirve de guía para crearlo a mano.
+services:
+  - type: web
+    name: ia-delivery-routes
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Render da el puerto en $PORT; app/app.py ya añade src/ a la ruta de Python
+    startCommand: streamlit run app/app.py --server.port $PORT --server.address 0.0.0.0
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
