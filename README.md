@@ -127,15 +127,16 @@ por carretera sale de media un 33 % más.
 
 ## Simulador
 
-Simulador en Streamlit. Tiene cinco pestañas:
+Simulador en Streamlit. Tiene seis pestañas:
 
-- **Mapa**: los pedidos sobre el mapa.
+- **Mapa**: los pedidos sobre el mapa y, después de calcular, las rutas de cada camión.
+- **Rutas**: una fila por camión con su recorrido, carga, km, horas, coste y margen de caducidad.
 - **Pedidos**: la tabla con horas de ida y coste.
 - **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
 - **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
 - **Cómo funciona**: la explicación para el usuario.
 
-En la barra lateral se fijan los parámetros de la flota. El cálculo de rutas se conectará cuando esté el optimizador.
+En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
 
 Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
 
@@ -153,16 +154,18 @@ Mataró, a qué pedidos va cada uno y en qué orden.
   conducción al día, eso son 63 h de volante como mucho desde Mataró.
 - **Flota mínima:** primero se usan los menos camiones posibles y, con esa flota, los menos km. CP-SAT
   comprueba si la carga cabe en un camión menos y, si cabe, OR-Tools rehace las rutas.
+- **Distancias:** los km por carretera de OSRM (`carreteras.py`) si están todos los destinos; si falta
+  alguno (un escenario inventado), la línea recta para todo el plan. `plan.distancias` dice cuál se ha usado.
 
-Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (52.071 km). Es la flota
-mínima: CP-SAT demuestra que con 43 la carga no cabe.
+Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (65.282 km por carretera).
+Es la flota mínima: CP-SAT demuestra que con 43 la carga no cabe.
 
 ```bash
 python -m ia_delivery.optimizador        # 10 s por búsqueda; se puede pasar otro valor: ... optimizador 30
 ```
 
 Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, tiempo_s=10)` devuelve un
-`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir` y `rutas`. Cada ruta
+`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir`, `distancias` y `rutas`. Cada ruta
 tiene `camion`, `paradas` (IdPedido en orden), `horas_llegada`, `km`, `unidades`, `horas` y `coste`.
 
 ## Estructura
