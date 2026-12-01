@@ -10,7 +10,7 @@ from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.data import MATARO_LAT, MATARO_LON, haversine_km
 from ia_delivery.distancias import ORIGEN_ETIQUETA
 from ia_delivery.gold import TablaGold, leer_gold
-from ia_delivery.optimizador import TipoDistancia, _repartir_carga, describir_plan, resolver
+from ia_delivery.optimizador import CAPACIDAD_POR_DEFECTO, TipoDistancia, _repartir_carga, describir_plan, resolver
 
 TIEMPO_TEST_S = 1
 # Los destinos inventados llevan un IdDestino que no está en la matriz por carretera,
@@ -362,3 +362,18 @@ def test_pedidos_reales_no_bajan_del_minimo_teorico(caso_real):
     pedidos, plan = caso_real
 
     assert plan.num_camiones >= math.ceil(pedidos["Unidades"].sum() / CAPACIDAD_REAL)
+
+
+def test_con_la_matriz_de_la_capa_gold_va_por_carretera():
+    from ia_delivery.gold import leer_matriz_carretera
+
+    pedidos = leer_gold(TablaGold.PEDIDOS)
+    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=leer_matriz_carretera())
+    assert plan.distancias is TipoDistancia.CARRETERA
+    assert not plan.pedidos_sin_servir
+
+
+def test_rechaza_una_matriz_sin_los_destinos():
+    pedidos = leer_gold(TablaGold.PEDIDOS).head(3)
+    with pytest.raises(ValueError, match="matriz de km"):
+        resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=pd.DataFrame([[0.0]], index=["Mataró"], columns=["Mataró"]))

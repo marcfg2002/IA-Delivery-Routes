@@ -127,15 +127,16 @@ por carretera sale de media un 33 % más.
 
 ## Simulador
 
-Simulador en Streamlit. Tiene cinco pestañas:
+Simulador en Streamlit. Tiene seis pestañas:
 
-- **Mapa**: los pedidos sobre el mapa.
+- **Mapa**: los pedidos sobre el mapa y, después de calcular, las rutas de cada camión.
+- **Rutas**: una fila por camión con su recorrido, carga, km, horas, coste y margen de caducidad.
 - **Pedidos**: la tabla con horas de ida y coste.
 - **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
 - **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
 - **Cómo funciona**: la explicación para el usuario.
 
-En la barra lateral se fijan los parámetros de la flota. El cálculo de rutas se conectará cuando esté el optimizador.
+En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
 
 Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
 
@@ -190,7 +191,7 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | 🟡 Repo y requisitos hechos; faltan diagramas |
 | | 2 | Carga de la BBDD, estudio previo y generación de escenarios | 🟡 Carga y estudio previo hechos; faltan escenarios |
 | 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
-| | 4 | Restricciones de capacidad y caducidad, flota mínima | 🟡 Hecho, con distancias por carretera; falta conectarlo al simulador |
+| | 4 | Restricciones de capacidad y caducidad, flota mínima | ✅ Con km por carretera (OSRM) y conectado al simulador: 44 camiones, todos los pedidos a tiempo |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | 🟡 Primeros tests de la carga |
 | | 6 | Análisis de rendimiento | ⏳ |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |
