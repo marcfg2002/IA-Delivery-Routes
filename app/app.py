@@ -151,7 +151,7 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
 def planificar(capacidad: int, velocidad: float, coste_km: float) -> PlanRutas:
     """Plan de rutas con la flota mínima. Se guarda en caché: los mismos valores no se recalculan."""
     return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
-                    coste_km=coste_km, tiempo_s=5, matriz_km=leer_matriz_carretera())
+                    coste_km=coste_km, matriz_km=leer_matriz_carretera())
 
 
 def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.DataFrame:
@@ -276,7 +276,7 @@ st.markdown(
 # --- Plan de rutas ---------------------------------------------------------------
 parametros = (int(capacidad), float(velocidad), float(coste_km))
 if calcular:
-    with st.spinner("Buscando la flota mínima y las rutas. Tarda unos segundos…"):
+    with st.spinner("Buscando la flota mínima y las rutas. Tarda alrededor de medio minuto…"):
         st.session_state["plan"] = (parametros, planificar(*parametros))
 
 plan, plan_actual = None, False
