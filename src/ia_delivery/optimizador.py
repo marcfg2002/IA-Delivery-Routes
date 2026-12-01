@@ -28,6 +28,10 @@ Distancias: los km reales por carretera de OSRM (`carreteras.py`) si están todo
 pedidos; si falta alguno (un escenario inventado, un destino nuevo), la línea recta para todo el plan,
 para no mezclar. El tiempo es km / velocidad, para que la velocidad del simulador siga contando.
 
+Varios viajes por camión (`viajes.py`): las rutas se hacen por tandas de pedidos listos a la misma
+hora y después se reparten entre camiones; un camión que ha vuelto puede hacer otra ruta si sus
+pedidos no esperan más de `espera_max_horas` y nada caduca.
+
 Ejecución (desde la raíz del proyecto, con PYTHONPATH=src):
     python -m ia_delivery.optimizador [segundos de búsqueda]
 """
@@ -36,7 +40,7 @@ from __future__ import annotations
 import math
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
@@ -47,6 +51,7 @@ from ortools.sat.python import cp_model
 from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.distancias import ORIGEN_ETIQUETA, matriz_distancias
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera
+from ia_delivery.viajes import Viaje, asignar_viajes, horas_reales
 
 CAPACIDAD_POR_DEFECTO = 20_000  # unidades; el mismo valor que la barra lateral del simulador
 VELOCIDAD_KMH = 80
@@ -55,6 +60,8 @@ TIEMPO_BUSQUEDA_S = 10
 HORAS_CONDUCCION_DIA = 9  # máximo diario de conducción de un camionero en la UE (Reglamento 561/2006)
 
 TIEMPO_TOTAL_MAX_S = 110  # RNF-1: el plan tiene que estar en menos de 2 minutos
+ESPERA_MAX_HORAS = 0.0  # apartado 1.5: no dejar pedidos esperando en Mataró solo para ahorrar camiones
+HORAS_CARGA = 2.0       # lo que tarda un camión en cargar el siguiente viaje en Mataró
 
 COLUMNAS_NECESARIAS = ("IdPedido", "IdDestino", "Latitud", "Longitud", "Unidades", "MargenJITDias")
 
@@ -83,6 +90,8 @@ class Ruta:
     unidades: int
     horas: float                      # horas de conducción, con la vuelta
     coste: float                      # €
+    viaje: int = 1                    # 1, 2… viajes del mismo camión, por orden de salida
+    salida_h: float = 0.0             # cuándo sale, en horas desde que está listo el primer pedido
 
 
 @dataclass(frozen=True)
@@ -95,6 +104,10 @@ class PlanRutas:
 
     @property
     def num_camiones(self) -> int:
+        return len({ruta.camion for ruta in self.rutas})
+
+    @property
+    def num_viajes(self) -> int:
         return len(self.rutas)
 
     @property
@@ -145,29 +158,72 @@ def resolver(
     tiempo_s: int = TIEMPO_BUSQUEDA_S,
     horas_conduccion_dia: float = HORAS_CONDUCCION_DIA,
     matriz_km: pd.DataFrame | None = None,
+    espera_max_horas: float = ESPERA_MAX_HORAS,
+    horas_carga: float = HORAS_CARGA,
 ) -> PlanRutas:
     """Plan de reparto con la flota mínima que respeta la capacidad y la caducidad.
 
-    `pedidos` es la tabla Gold de pedidos (o cualquier tabla con COLUMNAS_NECESARIAS).
+    `pedidos` es la tabla Gold de pedidos (o cualquier tabla con COLUMNAS_NECESARIAS; si trae
+    `FechaListo`, cada viaje sale cuando sus pedidos están listos).
     `tiempo_s` es el límite de cada búsqueda: más tiempo, mejor plan (y más espera).
     `matriz_km` son los km entre puntos, con índice y columnas «Mataró» e IdDestino (la de
     carretera de la capa Gold, `leer_matriz_carretera`). Sin ella, se elige sola: por carretera
     si están todos los destinos y, si no, en línea recta.
+    `espera_max_horas` es lo que puede esperar un pedido en Mataró a que vuelva un camión (0 por
+    defecto, apartado 1.5) y `horas_carga`, lo que tarda un camión en cargar el siguiente viaje.
     """
-    _validar_parametros(capacidad, velocidad_kmh, coste_km, tiempo_s, horas_conduccion_dia)
+    _validar_parametros(capacidad, velocidad_kmh, coste_km, tiempo_s, horas_conduccion_dia,
+                        espera_max_horas, horas_carga)
     _validar_pedidos(pedidos)
     if pedidos.empty:
         return PlanRutas(rutas=(), pedidos_sin_servir=())
 
+    plazo = time.monotonic() + TIEMPO_TOTAL_MAX_S - tiempo_s  # deja una búsqueda para repartir los viajes
     pedidos = pedidos.reset_index(drop=True)  # copia: la tabla original no se toca
     km, distancias = _matriz_km(pedidos, matriz_km)  # nodo 0 = Mataró, nodo i = fila i-1 de `pedidos`
     segundos = np.ceil(km / velocidad_kmh * SEGUNDOS_POR_HORA).astype(np.int64)
-    margen_horas = pedidos["MargenJITDias"].to_numpy(dtype=float) * horas_conduccion_dia
-    limites = np.floor(margen_horas * SEGUNDOS_POR_HORA).astype(np.int64)
+    margen_dias = pedidos["MargenJITDias"].to_numpy(dtype=float)
+    limites = np.floor(margen_dias * horas_conduccion_dia * SEGUNDOS_POR_HORA).astype(np.int64)
     unidades = pedidos["Unidades"].to_numpy(dtype=np.int64)
+    listo_h = _horas_listo(pedidos)
 
     # Solo se planifican los pedidos que caben en un camión y llegan a tiempo yendo solos
-    filas = np.flatnonzero((unidades <= capacidad) & (segundos[INDICE_DEPOSITO, 1:] <= limites))
+    servibles = np.flatnonzero((unidades <= capacidad) & (segundos[INDICE_DEPOSITO, 1:] <= limites))
+    recorridos = [
+        recorrido
+        for tanda in _tandas(servibles, listo_h)
+        for recorrido in _planificar_filas(
+            tanda, km, segundos, limites, unidades, capacidad,
+            max(1, round(tiempo_s * len(tanda) / len(servibles))), plazo)
+    ]
+    rutas = [_crear_ruta(0, filas, km, pedidos, velocidad_kmh, coste_km) for filas in recorridos]
+    viajes = [
+        _viaje(ruta, filas, listo_h, margen_dias, horas_conduccion_dia, espera_max_horas, horas_carga)
+        for ruta, filas in zip(rutas, recorridos)
+    ]
+    rutas_con_camion = _repartir_en_camiones(rutas, asignar_viajes(viajes, tiempo_s))
+    servidos = {id_pedido for ruta in rutas_con_camion for id_pedido in ruta.paradas}
+    sin_servir = tuple(int(p) for p in pedidos["IdPedido"] if p not in servidos)
+    return PlanRutas(rutas=rutas_con_camion, pedidos_sin_servir=sin_servir, distancias=distancias)
+
+
+def _horas_listo(pedidos: pd.DataFrame) -> np.ndarray:
+    """Horas desde que está listo el primer pedido hasta que lo está cada uno (0 si no hay FechaListo)."""
+    if "FechaListo" not in pedidos.columns:
+        return np.zeros(len(pedidos))
+    listo = pd.to_datetime(pedidos["FechaListo"])
+    return ((listo - listo.min()) / pd.Timedelta(hours=1)).to_numpy(dtype=float)
+
+
+def _tandas(filas: np.ndarray, listo_h: np.ndarray) -> list[np.ndarray]:
+    """Los pedidos agrupados por la hora a la que están listos: los de una tanda pueden ir juntos
+    sin que ninguno espere a otro en Mataró."""
+    minutos = np.rint(listo_h[filas] * 60).astype(np.int64)
+    return [filas[minutos == minuto] for minuto in np.unique(minutos)]
+
+
+def _planificar_filas(filas, km, segundos, limites, unidades, capacidad, tiempo_s, plazo) -> list[list[int]]:
+    """Recorridos de los pedidos `filas` (como filas de la tabla, en orden de visita)."""
     nodos = np.concatenate([[INDICE_DEPOSITO], filas + 1])
     problema = _Problema(
         metros=np.rint(km[np.ix_(nodos, nodos)] * METROS_POR_KM).astype(np.int64).tolist(),
@@ -176,15 +232,38 @@ def resolver(
         unidades=unidades[filas].tolist(),
         capacidad=int(capacidad),
     )
-    recorridos = _planificar(problema, tiempo_s) if filas.size else []
+    return [[int(filas[nodo - 1]) for nodo in recorrido] for recorrido in _planificar(problema, tiempo_s, plazo)]
 
-    rutas = tuple(
-        _crear_ruta(camion, [int(filas[nodo - 1]) for nodo in recorrido], km, pedidos, velocidad_kmh, coste_km)
-        for camion, recorrido in enumerate(recorridos, start=1)
+
+def _viaje(ruta: Ruta, filas, listo_h, margen_dias, horas_conduccion_dia, espera_max_horas, horas_carga) -> Viaje:
+    """Cuándo puede salir la ruta, lo más tarde que puede salir y cuánto ocupa el camión (horas reales).
+
+    Lo más tarde: que ningún pedido espere más de `espera_max_horas` y que cada entrega, con los
+    descansos del tacógrafo, llegue antes de que caduque (listo + margen en días × 24 h).
+    """
+    listos = listo_h[filas]
+    caduca_h = listos + margen_dias[filas] * HORAS_POR_DIA
+    llega_h = np.array([horas_reales(horas, horas_conduccion_dia) for horas in ruta.horas_llegada])
+    ultima_salida = min(listos.min() + espera_max_horas, float((caduca_h - llega_h).min()))
+    return Viaje(
+        listo_h=float(listos.max()),
+        ultima_salida_h=max(float(listos.max()), ultima_salida),
+        duracion_h=horas_reales(ruta.horas, horas_conduccion_dia) + horas_carga,
     )
-    servidos = {id_pedido for ruta in rutas for id_pedido in ruta.paradas}
-    sin_servir = tuple(int(p) for p in pedidos["IdPedido"] if p not in servidos)
-    return PlanRutas(rutas=rutas, pedidos_sin_servir=sin_servir, distancias=distancias)
+
+
+def _repartir_en_camiones(rutas: list[Ruta], asignaciones) -> tuple[Ruta, ...]:
+    """Pone a cada ruta su camión, su número de viaje y su hora de salida. Los camiones se numeran
+    por su primera salida, y los viajes de cada camión, por orden de salida."""
+    numero_camion: dict[int, int] = {}
+    viajes_hechos: dict[int, int] = {}
+    con_camion = []
+    for j in sorted(range(len(rutas)), key=lambda j: (asignaciones[j].salida_h, j)):
+        camion = numero_camion.setdefault(asignaciones[j].camion, len(numero_camion) + 1)
+        viajes_hechos[camion] = viajes_hechos.get(camion, 0) + 1
+        con_camion.append(replace(rutas[j], camion=camion, viaje=viajes_hechos[camion],
+                                  salida_h=asignaciones[j].salida_h))
+    return tuple(sorted(con_camion, key=lambda ruta: (ruta.camion, ruta.viaje)))
 
 
 def _comprobar(comprobaciones: tuple[tuple[bool, str], ...]) -> None:
@@ -195,6 +274,7 @@ def _comprobar(comprobaciones: tuple[tuple[bool, str], ...]) -> None:
 
 def _validar_parametros(
     capacidad: int, velocidad_kmh: float, coste_km: float, tiempo_s: int, horas_conduccion_dia: float,
+    espera_max_horas: float, horas_carga: float,
 ) -> None:
     _comprobar((
         (capacidad > 0, "La capacidad del camión tiene que ser mayor que 0."),
@@ -202,6 +282,8 @@ def _validar_parametros(
         (coste_km >= 0, "El coste por kilómetro no puede ser negativo."),
         (tiempo_s >= 1, "El tiempo de búsqueda tiene que ser de 1 segundo como mínimo."),
         (0 < horas_conduccion_dia <= HORAS_POR_DIA, "Las horas de conducción al día tienen que estar entre 0 y 24."),
+        (espera_max_horas >= 0, "La espera máxima no puede ser negativa."),
+        (horas_carga >= 0, "Las horas de carga no pueden ser negativas."),
     ))
 
 
@@ -218,6 +300,8 @@ def _validar_pedidos(pedidos: pd.DataFrame) -> None:
         (not pedidos["IdPedido"].duplicated().any(), "Hay IdPedido repetidos: cada pedido tiene que salir una vez."),
         (bool((pedidos["Unidades"] >= 0).all()), "Las unidades de un pedido no pueden ser negativas."),
         (bool((pedidos["MargenJITDias"] >= 0).all()), "Los días de margen no pueden ser negativos."),
+        ("FechaListo" not in pedidos.columns or not pedidos["FechaListo"].isna().any(),
+         "Hay pedidos sin FechaListo."),
     ))
 
 
@@ -259,9 +343,11 @@ def _km_por_destino(
     return km_carretera.loc[etiquetas, etiquetas], TipoDistancia.CARRETERA
 
 
-def _planificar(problema: _Problema, tiempo_s: int) -> list[list[int]]:
-    """Recorridos (listas de nodos en orden de visita) con la flota más pequeña que se encuentre."""
-    inicio = time.monotonic()
+def _planificar(problema: _Problema, tiempo_s: int, plazo: float) -> list[list[int]]:
+    """Recorridos (listas de nodos en orden de visita) con la flota más pequeña que se encuentre.
+
+    `plazo` es la hora (time.monotonic) a partir de la cual ya no se intenta quitar más camiones.
+    """
     # Tantos camiones como pedidos: un camión por pedido siempre es un plan válido
     recorridos = _rutas(problema, problema.num_pedidos, tiempo_s)
     if recorridos is None:
@@ -269,8 +355,7 @@ def _planificar(problema: _Problema, tiempo_s: int) -> list[list[int]]:
 
     minimo_por_capacidad = math.ceil(sum(problema.unidades) / problema.capacidad)
     # Cada vuelta tarda como mucho 2 búsquedas (CP-SAT y rutas); se para antes de pasarse del RNF-1
-    while (len(recorridos) > minimo_por_capacidad
-           and time.monotonic() - inicio + 2 * tiempo_s <= TIEMPO_TOTAL_MAX_S):
+    while len(recorridos) > minimo_por_capacidad and time.monotonic() + 2 * tiempo_s <= plazo:
         reparto = _repartir_carga(problema.unidades, problema.capacidad, len(recorridos) - 1, tiempo_s)
         if reparto is None:  # la carga no cabe en un camión menos (o CP-SAT no lo ha visto a tiempo)
             break
@@ -429,14 +514,19 @@ def describir_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> str:
         valor = nombres.get(id_pedido)
         return str(valor) if pd.notna(valor) else f"pedido {id_pedido}"
 
+    varios_viajes = plan.num_viajes != plan.num_camiones
     camiones = "1 camión" if plan.num_camiones == 1 else f"{plan.num_camiones} camiones"
+    if varios_viajes:
+        camiones += f" ({plan.num_viajes} viajes)"
     lineas = [f"Plan de reparto: {camiones}, {plan.km_totales:.1f} km, {plan.coste_total:.0f} €"]
     if plan.distancias is not None:
         lineas.append(f"Distancias {plan.distancias.value}")
     for ruta in plan.rutas:
         recorrido = " -> ".join([ORIGEN_ETIQUETA, *(nombre(p) for p in ruta.paradas), ORIGEN_ETIQUETA])
-        lineas.append(
-            f"Camión {ruta.camion} ({ruta.unidades} unidades, {ruta.km:.1f} km, {ruta.horas:.1f} h): {recorrido}")
+        quien = f"Camión {ruta.camion}"
+        if varios_viajes:
+            quien += f", viaje {ruta.viaje} (sale a las {ruta.salida_h:.1f} h)"
+        lineas.append(f"{quien} ({ruta.unidades} unidades, {ruta.km:.1f} km, {ruta.horas:.1f} h): {recorrido}")
     if plan.pedidos_sin_servir:
         lineas.append("Sin servir (no caben o no llegan a tiempo): pedidos "
                       + ", ".join(str(p) for p in plan.pedidos_sin_servir))
@@ -445,9 +535,11 @@ def describir_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> str:
 
 def main(argv: list[str]) -> None:
     tiempo_s = int(argv[0]) if argv else TIEMPO_BUSQUEDA_S
+    espera_max_horas = float(argv[1]) if len(argv) > 1 else ESPERA_MAX_HORAS
     pedidos = leer_gold(TablaGold.PEDIDOS)
     inicio = time.perf_counter()
-    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=tiempo_s, matriz_km=leer_matriz_carretera())
+    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=tiempo_s, matriz_km=leer_matriz_carretera(),
+                    espera_max_horas=espera_max_horas)
     segundos = time.perf_counter() - inicio
     minimo = math.ceil(pedidos["Unidades"].sum() / CAPACIDAD_POR_DEFECTO)
     print(describir_plan(plan, pedidos))

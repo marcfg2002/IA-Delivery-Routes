@@ -11,6 +11,7 @@ from ia_delivery.data import MATARO_LAT, MATARO_LON, haversine_km
 from ia_delivery.distancias import ORIGEN_ETIQUETA
 from ia_delivery.gold import TablaGold, leer_gold
 from ia_delivery.optimizador import CAPACIDAD_POR_DEFECTO, TipoDistancia, _repartir_carga, describir_plan, resolver
+from ia_delivery.viajes import horas_reales
 
 TIEMPO_TEST_S = 1
 # Los destinos inventados llevan un IdDestino que no está en la matriz por carretera,
@@ -227,6 +228,54 @@ def test_un_pedido_que_no_llega_ni_yendo_solo_queda_sin_servir():
     assert _servidos(plan) == [2]
 
 
+# --- Varios viajes por camión ---------------------------------------------------------
+
+CUATRO_PEDIDOS = [("Girona", 6000), ("Vic", 6000), ("Lleida", 6000), ("Tarragona", 6000)]
+
+
+def _listos_a(pedidos, horas):
+    """Pone la hora a la que está listo cada pedido, contando desde el primero."""
+    primero = pd.Timestamp("2026-12-11 17:26")
+    return pedidos.assign(FechaListo=[primero + pd.Timedelta(hours=h) for h in horas])
+
+
+def test_pedidos_listos_en_dias_distintos_comparten_camion():
+    # Lleida está listo a las 0 h y Tarragona a las 72 h: el camión ha vuelto de sobra y hace los dos
+    pedidos = _listos_a(_pedidos([("Lleida", 5000), ("Tarragona", 5000)]), [0, 72])
+
+    plan = _resolver(pedidos)
+
+    assert (plan.num_camiones, plan.num_viajes) == (1, 2)
+    assert [(ruta.camion, ruta.viaje) for ruta in plan.rutas] == [(1, 1), (1, 2)]
+    assert [ruta.salida_h for ruta in plan.rutas] == pytest.approx([0, 72])
+    assert "viaje 2" in describir_plan(plan, pedidos)
+
+
+def test_sin_espera_los_viajes_que_salen_a_la_vez_van_en_camiones_distintos():
+    plan = _resolver(_pedidos(CUATRO_PEDIDOS), capacidad=12_000)  # espera 0, como dice el apartado 1.5
+
+    assert (plan.num_camiones, plan.num_viajes) == (2, 2)
+
+
+def test_con_espera_un_camion_repite_viaje():
+    plan = _resolver(_pedidos(CUATRO_PEDIDOS), capacidad=12_000, espera_max_horas=48, horas_carga=2)
+
+    assert (plan.num_camiones, plan.num_viajes) == (1, 2)
+    primero, segundo = plan.rutas
+    vuelta_del_primero = primero.salida_h + horas_reales(primero.horas, horas_conduccion_dia=9) + 2
+    assert segundo.salida_h >= vuelta_del_primero - 1e-6
+    assert segundo.salida_h <= 48 + 1e-6
+
+
+def test_la_espera_nunca_deja_caducar_un_pedido():
+    # 1 día de margen (24 h reales) y hasta 100 h de espera: manda la caducidad, no la espera
+    plan = _resolver(_pedidos(CUATRO_PEDIDOS, margen_dias=1), capacidad=12_000, espera_max_horas=100)
+
+    for ruta in plan.rutas:
+        for horas in ruta.horas_llegada:
+            assert ruta.salida_h + horas_reales(horas, horas_conduccion_dia=9) <= 24 + 1e-6
+
+
 # --- Entradas -----------------------------------------------------------------------
 
 def test_sin_pedidos_devuelve_un_plan_vacio():
@@ -265,6 +314,8 @@ def test_el_plan_no_se_puede_modificar():
         {"tiempo_s": 0},
         {"horas_conduccion_dia": 0},
         {"horas_conduccion_dia": 25},
+        {"espera_max_horas": -1},
+        {"horas_carga": -1},
     ],
 )
 def test_rechaza_parametros_imposibles(parametro):
@@ -362,6 +413,13 @@ def test_pedidos_reales_no_bajan_del_minimo_teorico(caso_real):
     pedidos, plan = caso_real
 
     assert plan.num_camiones >= math.ceil(pedidos["Unidades"].sum() / CAPACIDAD_REAL)
+
+
+def test_pedidos_reales_sin_espera_cada_camion_hace_un_viaje(caso_real):
+    # Los 133 pedidos están listos a la vez y no esperan: todos los camiones salen juntos
+    _, plan = caso_real
+
+    assert plan.num_camiones == plan.num_viajes
 
 
 def test_con_la_matriz_de_la_capa_gold_va_por_carretera():
