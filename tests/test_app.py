@@ -14,7 +14,8 @@ def _html(at) -> str:
 
 
 def _minimo_camiones(at) -> int:
-    return int(re.search(r'parada final"><div class="punto"></div><div class="valor">(\d+)<', _html(at)).group(1))
+    patron = r'parada final[^"]*"><div class="punto"></div><div class="valor"><span class="sr">(\d+)</span>'
+    return int(re.search(patron, _html(at)).group(1))
 
 
 def test_app_arranca_sin_errores():
@@ -22,7 +23,7 @@ def test_app_arranca_sin_errores():
     assert not at.exception
     html = _html(at)
     assert "Planificador de rutas" in html
-    assert '<div class="valor">133</div>' in html  # pedidos pendientes
+    assert '<span class="sr">133</span>' in html  # pedidos pendientes (cifra animada, texto real oculto)
 
 
 def test_boton_calcular_avisa_que_falta_el_optimizador():
@@ -37,6 +38,24 @@ def test_minimo_de_camiones_cambia_con_la_capacidad():
     antes = _minimo_camiones(at)
     at.sidebar.number_input[0].set_value(10000).run()
     assert _minimo_camiones(at) > antes
+
+
+def test_entrada_animada_solo_la_primera_vez():
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert 'class="tira intro"' in _html(at)
+    assert 'class="camino"' in _html(at)
+    at.run()
+    assert 'class="tira intro"' not in _html(at)
+    assert 'class="tira"' in _html(at)
+
+
+def test_el_minimo_se_anima_al_cambiar_la_capacidad():
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert "parada final cambio-" not in _html(at)
+    at.sidebar.number_input[0].set_value(10000).run()
+    assert "parada final cambio-" in _html(at)
+    at.run()
+    assert "parada final cambio-" not in _html(at)
 
 
 def test_pestanas_de_analisis_y_calidad():

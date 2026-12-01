@@ -45,15 +45,22 @@ def _decimal_es(valor: float) -> str:
     return f"{valor:.2f}".replace(".", ",")
 
 
+def _foco(nearest: bool = False):
+    """Selección de la marca que está bajo el ratón (para resaltarla)."""
+    return alt.selection_point(on="pointerover", clear="pointerout", empty=False, nearest=nearest)
+
+
 def histograma_unidades(pedidos: pd.DataFrame):
-    """Cuántos pedidos hay de cada tamaño."""
-    grafico = alt.Chart(pedidos).mark_bar(color=RUTA, cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
+    """Cuántos pedidos hay de cada tamaño. La barra bajo el ratón se oscurece."""
+    foco = _foco()
+    grafico = alt.Chart(pedidos).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
         x=alt.X("Unidades:Q", bin=alt.Bin(maxbins=MAX_BARRAS_HISTOGRAMA), title="Unidades por pedido",
                 axis=alt.Axis(format="d")),
         y=alt.Y("count():Q", title="Pedidos"),
+        color=alt.condition(foco, alt.value(PETROLEO), alt.value(RUTA)),
         tooltip=[alt.Tooltip("Unidades:Q", bin=alt.Bin(maxbins=MAX_BARRAS_HISTOGRAMA), title="Unidades"),
                  alt.Tooltip("count():Q", title="Pedidos")],
-    )
+    ).add_params(foco)
     return _con_estilo(grafico.properties(height=ALTO))
 
 
@@ -63,12 +70,15 @@ def boxplot_distancia(pedidos: pd.DataFrame):
     caja = base.mark_boxplot(extent=1.5, size=46, color=RUTA, opacity=0.35,
                              median={"color": PETROLEO, "strokeWidth": 3}, outliers={"color": PETROLEO}).encode(
         x=alt.X("DistanciaKm:Q", title="Distancia a Mataró (km)", axis=alt.Axis(format="d")))
-    puntos = base.mark_circle(size=34, color=PETROLEO, opacity=0.55).encode(
+    foco = _foco(nearest=True)
+    puntos = base.mark_circle(color=PETROLEO).encode(
         x="DistanciaKm:Q",
         yOffset=alt.YOffset("desplazamiento:Q", scale=alt.Scale(domain=[-1, 1])),
+        size=alt.condition(foco, alt.value(130), alt.value(34)),
+        opacity=alt.condition(foco, alt.value(1.0), alt.value(0.55)),
         tooltip=[alt.Tooltip("IdPedido:Q", title="Pedido"), "Provincia:N",
                  alt.Tooltip("DistanciaKm:Q", title="Distancia (km)", format=".0f")],
-    ).transform_calculate(desplazamiento="random() * 1.4 - 0.7")
+    ).transform_calculate(desplazamiento="random() * 1.4 - 0.7").add_params(foco)
     return _con_estilo((caja + puntos).properties(height=ALTO))
 
 
@@ -76,16 +86,19 @@ def dispersion_distancia_unidades(pedidos: pd.DataFrame):
     """Relación entre lo lejos que está un pedido y lo grande que es."""
     franjas = list(FranjaDistancia)
     datos = pedidos.assign(Franja=pedidos["DistanciaKm"].map(lambda km: FranjaDistancia.de(km).etiqueta))
-    grafico = alt.Chart(datos).mark_circle(size=70, opacity=0.9, stroke="white", strokeWidth=1).encode(
+    foco = _foco(nearest=True)
+    grafico = alt.Chart(datos).mark_circle(opacity=0.9, strokeWidth=1.5).encode(
         x=alt.X("DistanciaKm:Q", title="Distancia a Mataró (km)", axis=alt.Axis(format="d")),
         y=alt.Y("Unidades:Q", title="Unidades del pedido", scale=alt.Scale(zero=False), axis=alt.Axis(format="d")),
         # Mismos colores que el mapa; sin leyenda porque la distancia ya está en el eje X
         color=alt.Color("Franja:N", title=None,
                         scale=alt.Scale(domain=[f.etiqueta for f in franjas], range=[f.color for f in franjas]),
                         legend=None),
+        size=alt.condition(foco, alt.value(180), alt.value(70)),
+        stroke=alt.condition(foco, alt.value(PETROLEO), alt.value("white")),
         tooltip=[alt.Tooltip("IdPedido:Q", title="Pedido"), "Provincia:N", alt.Tooltip("Unidades:Q", format="d"),
                  alt.Tooltip("DistanciaKm:Q", title="Distancia (km)", format=".0f")],
-    )
+    ).add_params(foco)
     return _con_estilo(grafico.properties(height=ALTO))
 
 
@@ -103,12 +116,15 @@ def mapa_calor_correlacion(matriz: pd.DataFrame):
                 axis=alt.Axis(labelAngle=-40, labelOverlap=False, domain=False, ticks=False)),
         y=alt.Y("Fila:N", sort=orden, title=None, axis=alt.Axis(domain=False, ticks=False)),
     )
-    celdas = base.mark_rect(cornerRadius=3, stroke="white", strokeWidth=2).encode(
+    foco = _foco()
+    celdas = base.mark_rect(cornerRadius=3).encode(
         color=alt.Color("Valor:Q", title="Correlación",
                         scale=alt.Scale(domain=[-1, 0, 1],
                                         range=[CORRELACION_NEGATIVA, CORRELACION_NEUTRA, CORRELACION_POSITIVA])),
+        stroke=alt.condition(foco, alt.value(PETROLEO), alt.value("white")),
+        strokeWidth=alt.condition(foco, alt.value(3), alt.value(2)),
         tooltip=["Fila:N", "Columna:N", alt.Tooltip("Texto:N", title="Correlación")],
-    )
+    ).add_params(foco)
     texto = base.mark_text(font=FUENTE, fontSize=12, fontWeight=600).encode(
         text="Texto:N",
         color=alt.condition(f"abs(datum.Valor) > {UMBRAL_TEXTO_CLARO}", alt.value("white"), alt.value(PETROLEO)),
