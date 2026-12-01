@@ -40,7 +40,7 @@ from ortools.constraint_solver import pywrapcp, routing_enums_pb2, routing_param
 from ortools.sat.python import cp_model
 
 from ia_delivery.distancias import ORIGEN_ETIQUETA, matriz_distancias
-from ia_delivery.gold import TablaGold, leer_gold
+from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera
 
 CAPACIDAD_POR_DEFECTO = 20_000  # unidades; el mismo valor que la barra lateral del simulador
 VELOCIDAD_KMH = 80
@@ -130,11 +130,14 @@ def resolver(
     coste_km: float = COSTE_KM,
     tiempo_s: int = TIEMPO_BUSQUEDA_S,
     horas_conduccion_dia: float = HORAS_CONDUCCION_DIA,
+    matriz_km: pd.DataFrame | None = None,
 ) -> PlanRutas:
     """Plan de reparto con la flota mínima que respeta la capacidad y la caducidad.
 
     `pedidos` es la tabla Gold de pedidos (o cualquier tabla con COLUMNAS_NECESARIAS).
     `tiempo_s` es el límite de cada búsqueda: más tiempo, mejor plan (y más espera).
+    `matriz_km` son los km entre puntos, con índice y columnas «Mataró» e IdDestino: la de
+    carretera de la capa Gold (`leer_matriz_carretera`). Sin ella, se usa la línea recta.
     """
     _validar_parametros(capacidad, velocidad_kmh, coste_km, tiempo_s, horas_conduccion_dia)
     _validar_pedidos(pedidos)
@@ -142,7 +145,7 @@ def resolver(
         return PlanRutas(rutas=(), pedidos_sin_servir=())
 
     pedidos = pedidos.reset_index(drop=True)  # copia: la tabla original no se toca
-    km = _matriz_km(pedidos)  # nodo 0 = Mataró, nodo i = fila i-1 de `pedidos`
+    km = _matriz_km(pedidos, matriz_km)  # nodo 0 = Mataró, nodo i = fila i-1 de `pedidos`
     segundos = np.ceil(km / velocidad_kmh * SEGUNDOS_POR_HORA).astype(np.int64)
     margen_horas = pedidos["MargenJITDias"].to_numpy(dtype=float) * horas_conduccion_dia
     limites = np.floor(margen_horas * SEGUNDOS_POR_HORA).astype(np.int64)
@@ -203,13 +206,17 @@ def _validar_pedidos(pedidos: pd.DataFrame) -> None:
     ))
 
 
-def _matriz_km(pedidos: pd.DataFrame) -> np.ndarray:
+def _matriz_km(pedidos: pd.DataFrame, matriz_km: pd.DataFrame | None = None) -> np.ndarray:
     """Distancias en km entre Mataró (nodo 0) y cada pedido (nodo i = fila i-1).
 
-    Reutiliza `matriz_distancias`, que da una fila por destino; aquí se expande a una por
-    pedido, porque dos pedidos pueden ir al mismo destino (entre ellos, 0 km).
+    Parte de una matriz por destino (la que se pasa, o la de línea recta de `matriz_distancias`)
+    y la expande a una fila por pedido, porque dos pedidos pueden ir al mismo destino
+    (entre ellos, 0 km).
     """
-    por_destino = matriz_distancias(pedidos)
+    por_destino = matriz_distancias(pedidos) if matriz_km is None else matriz_km
+    faltan = set(pedidos["IdDestino"]) - set(por_destino.index)
+    if faltan or ORIGEN_ETIQUETA not in por_destino.index:
+        raise ValueError(f"La matriz de km no tiene Mataró o los destinos {sorted(faltan)[:5]}.")
     posicion = {etiqueta: i for i, etiqueta in enumerate(por_destino.index)}
     nodos = [posicion[ORIGEN_ETIQUETA], *(posicion[destino] for destino in pedidos["IdDestino"])]
     return por_destino.to_numpy()[np.ix_(nodos, nodos)]
@@ -401,7 +408,7 @@ def main(argv: list[str]) -> None:
     tiempo_s = int(argv[0]) if argv else TIEMPO_BUSQUEDA_S
     pedidos = leer_gold(TablaGold.PEDIDOS)
     inicio = time.perf_counter()
-    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=tiempo_s)
+    plan = resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=tiempo_s, matriz_km=leer_matriz_carretera())
     segundos = time.perf_counter() - inicio
     minimo = math.ceil(pedidos["Unidades"].sum() / CAPACIDAD_POR_DEFECTO)
     print(describir_plan(plan, pedidos))

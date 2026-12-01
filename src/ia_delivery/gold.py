@@ -6,7 +6,8 @@ Por eso los cálculos se hacen aquí, una vez, y se guardan en Parquet:
 
     Bronze  data/raw/        script SQL original (no se modifica nunca)
     Silver  data/processed/  una tabla CSV por tabla de la BBDD (sql_loader)
-    Gold    data/gold/       pedidos, calidad de datos, outliers y correlaciones (este módulo)
+    Gold    data/gold/       pedidos, calidad de datos, outliers, correlaciones y la matriz
+                             de km por carretera (este módulo)
 
 Uso (desde la raíz del proyecto, con PYTHONPATH=src):
     python -m ia_delivery.gold
@@ -20,8 +21,10 @@ from pathlib import Path
 import pandas as pd
 
 from ia_delivery.analisis import correlaciones
+from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.calidad import detalle_outliers, resumen_calidad
 from ia_delivery.data import PROCESSED_DIR, ROOT, build_orders, load_tables
+from ia_delivery.distancias import ORIGEN_ETIQUETA
 
 GOLD_DIR = ROOT / "data" / "gold"
 COMANDO_GOLD = "python -m ia_delivery.gold"
@@ -34,27 +37,49 @@ class TablaGold(Enum):
     CALIDAD = "calidad"
     OUTLIERS = "outliers"
     CORRELACIONES = "correlaciones"
+    CARRETERA_KM = "carretera_km"  # matriz (Mataró + destinos) x (Mataró + destinos)
 
     @property
     def archivo(self) -> str:
         return f"{self.value}.parquet"
 
 
-def pedidos_gold(tablas: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Una fila por pedido (build_orders) con el nombre de su provincia."""
+def pedidos_gold(tablas: dict[str, pd.DataFrame], km_carretera: pd.DataFrame) -> pd.DataFrame:
+    """Una fila por pedido (build_orders) con su provincia y los km por carretera desde Mataró."""
     provincias = tablas["Provincias"].set_index("IdProvincia")["Nombre"]
     pedidos = build_orders(tablas)
-    return pedidos.assign(Provincia=pedidos["IdProvincia"].map(provincias))
+    return pedidos.assign(
+        Provincia=pedidos["IdProvincia"].map(provincias),
+        CarreteraKm=pedidos["IdDestino"].map(km_carretera.loc[ORIGEN_ETIQUETA]),
+    )
+
+
+def matriz_a_tabla(matriz: pd.DataFrame) -> pd.DataFrame:
+    """Parquet solo admite nombres de columna de texto: «Mataró», «12», «57»…"""
+    tabla = matriz.copy()
+    tabla.columns = [str(c) for c in tabla.columns]
+    return tabla.reset_index(names="Desde").astype({"Desde": str})
+
+
+def tabla_a_matriz(tabla: pd.DataFrame) -> pd.DataFrame:
+    """Lo contrario de `matriz_a_tabla`: índice y columnas «Mataró», 12, 57…"""
+    etiqueta = lambda e: e if e == ORIGEN_ETIQUETA else int(e)  # noqa: E731
+    matriz = tabla.set_index("Desde")
+    matriz.index = [etiqueta(e) for e in matriz.index]
+    matriz.columns = [etiqueta(c) for c in matriz.columns]
+    return matriz
 
 
 def construir_gold(tablas: dict[str, pd.DataFrame]) -> dict[TablaGold, pd.DataFrame]:
     """Calcula todas las tablas Gold a partir de las tablas Silver."""
-    pedidos = pedidos_gold(tablas)
+    km_carretera, _ = cargar_matriz_carretera()
+    pedidos = pedidos_gold(tablas, km_carretera)
     return {
         TablaGold.PEDIDOS: pedidos,
         TablaGold.CALIDAD: resumen_calidad(tablas),
         TablaGold.OUTLIERS: detalle_outliers(tablas),
         TablaGold.CORRELACIONES: correlaciones(pedidos),
+        TablaGold.CARRETERA_KM: matriz_a_tabla(km_carretera),
     }
 
 
@@ -76,6 +101,11 @@ def leer_gold(tabla: TablaGold, gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame
     if not ruta.exists():
         raise FileNotFoundError(f"Falta {ruta}. Genera la capa Gold con: {COMANDO_GOLD}")
     return pd.read_parquet(ruta)
+
+
+def leer_matriz_carretera(gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame:
+    """Matriz de km por carretera de la capa Gold, lista para el optimizador."""
+    return tabla_a_matriz(leer_gold(TablaGold.CARRETERA_KM, gold_dir))
 
 
 def main(argv: list[str]) -> None:
