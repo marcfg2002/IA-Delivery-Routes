@@ -57,7 +57,10 @@ $env:PYTHONPATH = "src"
 # 4. Convertir el script SQL a CSV
 python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
 
-# 5. Ejecutar los tests
+# 5. Preparar la capa Gold (las tablas que lee el simulador)
+python -m ia_delivery.gold
+
+# 6. Ejecutar los tests
 python -m pytest tests
 ```
 
@@ -72,6 +75,7 @@ venv\Scripts\activate.bat
 pip install -r requirements.txt
 set PYTHONPATH=src
 python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
+python -m ia_delivery.gold
 python -m pytest tests
 ```
 
@@ -82,6 +86,7 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 PYTHONPATH=src python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
+PYTHONPATH=src python -m ia_delivery.gold
 PYTHONPATH=src python -m pytest tests
 ```
 
@@ -103,7 +108,17 @@ con el profesor. Más detalle en `notebooks/01_analisis_exploratorio.ipynb`.
 
 ## Simulador
 
-Esqueleto del simulador en Streamlit (pedidos sobre el mapa y parámetros de la flota; el cálculo de rutas se conectará cuando esté el optimizador):
+Simulador en Streamlit. Tiene cinco pestañas:
+
+- **Mapa**: los pedidos sobre el mapa.
+- **Pedidos**: la tabla con horas de ida y coste.
+- **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
+- **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
+- **Cómo funciona**: la explicación para el usuario.
+
+En la barra lateral se fijan los parámetros de la flota. El cálculo de rutas se conectará cuando esté el optimizador.
+
+Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
 
 ```bash
 streamlit run app/app.py
@@ -113,7 +128,8 @@ streamlit run app/app.py
 
 ```
 data/raw/          script SQL original
-data/processed/    CSV generados desde el SQL
+data/processed/    CSV generados desde el SQL (capa Silver; data/raw es la Bronze)
+data/gold/         tablas que lee el simulador, en Parquet (capa Gold: python -m ia_delivery.gold)
 src/ia_delivery/   código del prototipo (carga, preprocesado, optimización)
 app/               interfaz Streamlit (simulador)
 notebooks/         estudio previo de la BBDD (gráficos en docs/img/eda)
