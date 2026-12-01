@@ -6,11 +6,16 @@ import pandas as pd
 import pytest
 
 import ia_delivery.optimizador as optimizador
+from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.data import MATARO_LAT, MATARO_LON, haversine_km
+from ia_delivery.distancias import ORIGEN_ETIQUETA
 from ia_delivery.gold import TablaGold, leer_gold
-from ia_delivery.optimizador import _repartir_carga, describir_plan, resolver
+from ia_delivery.optimizador import TipoDistancia, _repartir_carga, describir_plan, resolver
 
 TIEMPO_TEST_S = 1
+# Los destinos inventados llevan un IdDestino que no está en la matriz por carretera,
+# así que estos casos usan siempre la línea recta y no dependen del CSV de OSRM
+ID_DESTINO_INVENTADO = 100_000
 
 # Ciudades reales para que las rutas se puedan comprobar a ojo
 CIUDADES = {
@@ -31,7 +36,7 @@ def _pedidos(filas, margen_dias=7.0):
         [
             {
                 "IdPedido": id_pedido,
-                "IdDestino": list(CIUDADES).index(ciudad) + 1,
+                "IdDestino": ID_DESTINO_INVENTADO + list(CIUDADES).index(ciudad),
                 "Ciudad": ciudad,
                 "Latitud": CIUDADES[ciudad][0],
                 "Longitud": CIUDADES[ciudad][1],
@@ -168,6 +173,29 @@ def test_km_horas_y_coste_de_un_viaje_de_ida_y_vuelta():
     assert ruta.coste == pytest.approx(2 * ida_km * 1.20)
     assert plan.km_totales == pytest.approx(ruta.km)
     assert plan.coste_total == pytest.approx(ruta.coste)
+
+
+# --- Distancias ---------------------------------------------------------------------
+
+def test_con_destinos_reales_usa_los_km_por_carretera():
+    km_carretera, _ = cargar_matriz_carretera()
+    pedido = leer_gold(TablaGold.PEDIDOS).head(1)
+    destino = int(pedido["IdDestino"].iloc[0])
+
+    plan = _resolver(pedido)
+
+    assert plan.distancias is TipoDistancia.CARRETERA
+    ida_y_vuelta = km_carretera.at[ORIGEN_ETIQUETA, destino] + km_carretera.at[destino, ORIGEN_ETIQUETA]
+    assert plan.rutas[0].km == pytest.approx(ida_y_vuelta)
+
+
+def test_si_falta_algun_destino_usa_la_linea_recta_para_todo():
+    reales = leer_gold(TablaGold.PEDIDOS).head(1)[_pedidos([("Vic", 1)]).columns]
+    pedidos = pd.concat([reales, _pedidos([("Girona", 3000)]).assign(IdPedido=999_999)], ignore_index=True)
+
+    plan = _resolver(pedidos)
+
+    assert plan.distancias is TipoDistancia.LINEA_RECTA
 
 
 # --- Caducidad ----------------------------------------------------------------------
@@ -310,6 +338,7 @@ def caso_real():
 def test_pedidos_reales_cada_pedido_sale_una_sola_vez(caso_real):
     pedidos, plan = caso_real
 
+    assert plan.distancias is TipoDistancia.CARRETERA
     assert plan.pedidos_sin_servir == ()
     assert _servidos(plan) == sorted(pedidos["IdPedido"])
 

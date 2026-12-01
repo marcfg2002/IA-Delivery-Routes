@@ -24,6 +24,10 @@ Cómo se busca:
 Los pedidos que no caben en ningún camión, o que no llegan a tiempo ni yendo solos, se apartan
 antes de buscar y se devuelven en `PlanRutas.pedidos_sin_servir`.
 
+Distancias: los km reales por carretera de OSRM (`carreteras.py`) si están todos los destinos de los
+pedidos; si falta alguno (un escenario inventado, un destino nuevo), la línea recta para todo el plan,
+para no mezclar. El tiempo es km / velocidad, para que la velocidad del simulador siga contando.
+
 Ejecución (desde la raíz del proyecto, con PYTHONPATH=src):
     python -m ia_delivery.optimizador [segundos de búsqueda]
 """
@@ -33,12 +37,14 @@ import math
 import sys
 import time
 from dataclasses import dataclass
+from enum import Enum
 
 import numpy as np
 import pandas as pd
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2, routing_parameters_pb2
 from ortools.sat.python import cp_model
 
+from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.distancias import ORIGEN_ETIQUETA, matriz_distancias
 from ia_delivery.gold import TablaGold, leer_gold
 
@@ -57,6 +63,13 @@ METROS_POR_KM = 1000
 SEGUNDOS_POR_HORA = 3600
 HORAS_POR_DIA = 24
 INDICE_DEPOSITO = 0  # Mataró
+
+
+class TipoDistancia(Enum):
+    """De dónde salen los km del plan."""
+
+    CARRETERA = "por carretera (OSRM)"
+    LINEA_RECTA = "en línea recta (Haversine)"
 
 
 @dataclass(frozen=True)
@@ -78,6 +91,7 @@ class PlanRutas:
 
     rutas: tuple[Ruta, ...]
     pedidos_sin_servir: tuple[int, ...]  # IdPedido que no caben o no llegan a tiempo ni yendo solos
+    distancias: TipoDistancia | None = None  # None si no hay pedidos
 
     @property
     def num_camiones(self) -> int:
@@ -142,7 +156,7 @@ def resolver(
         return PlanRutas(rutas=(), pedidos_sin_servir=())
 
     pedidos = pedidos.reset_index(drop=True)  # copia: la tabla original no se toca
-    km = _matriz_km(pedidos)  # nodo 0 = Mataró, nodo i = fila i-1 de `pedidos`
+    km, distancias = _matriz_km(pedidos)  # nodo 0 = Mataró, nodo i = fila i-1 de `pedidos`
     segundos = np.ceil(km / velocidad_kmh * SEGUNDOS_POR_HORA).astype(np.int64)
     margen_horas = pedidos["MargenJITDias"].to_numpy(dtype=float) * horas_conduccion_dia
     limites = np.floor(margen_horas * SEGUNDOS_POR_HORA).astype(np.int64)
@@ -166,7 +180,7 @@ def resolver(
     )
     servidos = {id_pedido for ruta in rutas for id_pedido in ruta.paradas}
     sin_servir = tuple(int(p) for p in pedidos["IdPedido"] if p not in servidos)
-    return PlanRutas(rutas=rutas, pedidos_sin_servir=sin_servir)
+    return PlanRutas(rutas=rutas, pedidos_sin_servir=sin_servir, distancias=distancias)
 
 
 def _comprobar(comprobaciones: tuple[tuple[bool, str], ...]) -> None:
@@ -203,16 +217,29 @@ def _validar_pedidos(pedidos: pd.DataFrame) -> None:
     ))
 
 
-def _matriz_km(pedidos: pd.DataFrame) -> np.ndarray:
-    """Distancias en km entre Mataró (nodo 0) y cada pedido (nodo i = fila i-1).
+def _matriz_km(pedidos: pd.DataFrame) -> tuple[np.ndarray, TipoDistancia]:
+    """Distancias en km entre Mataró (nodo 0) y cada pedido (nodo i = fila i-1), y de dónde salen.
 
-    Reutiliza `matriz_distancias`, que da una fila por destino; aquí se expande a una por
-    pedido, porque dos pedidos pueden ir al mismo destino (entre ellos, 0 km).
+    Las matrices dan una fila por destino; aquí se expanden a una por pedido, porque dos
+    pedidos pueden ir al mismo destino (entre ellos, 0 km).
     """
-    por_destino = matriz_distancias(pedidos)
+    por_destino, distancias = _km_por_destino(pedidos)
     posicion = {etiqueta: i for i, etiqueta in enumerate(por_destino.index)}
     nodos = [posicion[ORIGEN_ETIQUETA], *(posicion[destino] for destino in pedidos["IdDestino"])]
-    return por_destino.to_numpy()[np.ix_(nodos, nodos)]
+    return por_destino.to_numpy(dtype=float)[np.ix_(nodos, nodos)], distancias
+
+
+def _km_por_destino(pedidos: pd.DataFrame) -> tuple[pd.DataFrame, TipoDistancia]:
+    """Matriz por carretera si están todos los destinos; si no, la línea recta para todo."""
+    try:
+        km_carretera, _ = cargar_matriz_carretera()
+    except FileNotFoundError:
+        return matriz_distancias(pedidos), TipoDistancia.LINEA_RECTA
+    destinos = list(pedidos["IdDestino"].drop_duplicates())
+    if not set(destinos) <= set(km_carretera.index):
+        return matriz_distancias(pedidos), TipoDistancia.LINEA_RECTA
+    etiquetas = [ORIGEN_ETIQUETA, *destinos]
+    return km_carretera.loc[etiquetas, etiquetas], TipoDistancia.CARRETERA
 
 
 def _planificar(problema: _Problema, tiempo_s: int) -> list[list[int]]:
@@ -387,6 +414,8 @@ def describir_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> str:
 
     camiones = "1 camión" if plan.num_camiones == 1 else f"{plan.num_camiones} camiones"
     lineas = [f"Plan de reparto: {camiones}, {plan.km_totales:.1f} km, {plan.coste_total:.0f} €"]
+    if plan.distancias is not None:
+        lineas.append(f"Distancias {plan.distancias.value}")
     for ruta in plan.rutas:
         recorrido = " -> ".join([ORIGEN_ETIQUETA, *(nombre(p) for p in ruta.paradas), ORIGEN_ETIQUETA])
         lineas.append(
