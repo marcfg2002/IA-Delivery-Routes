@@ -103,8 +103,27 @@ Las coordenadas de la tabla `Destinos` son **aleatorias** dentro de un rectángu
 - La columna `Coordenadas` (geography) **no coincide** con `Latitud`/`Longitud` en ningún destino.
   La guardamos descodificada en `GeoLatitud`/`GeoLongitud`.
 
-De momento las rutas se calculan con `Latitud`/`Longitud` (distancia Haversine). Lo estamos consultando
-con el profesor. Más detalle en `notebooks/01_analisis_exploratorio.ipynb`.
+El profesor confirmó que no era la buena y nos pasó la final (`BDIADelivery_MySQL.sql`), que sí está bien.
+Más detalle en `notebooks/01_analisis_exploratorio.ipynb`.
+
+## Distancias por carretera
+
+No guardamos el mapa de carreteras de España: usamos [OSRM](https://project-osrm.org/), un motor de rutas
+libre sobre OpenStreetMap. Le pasamos Mataró y los 127 destinos y nos devuelve los km y minutos por
+carretera entre cada pareja de puntos. Se guardan en `data/processed/`:
+
+- `matriz_carretera_km.csv` (128 × 128)
+- `matriz_carretera_min.csv` (128 × 128)
+
+Se leen con `ia_delivery.carreteras.cargar_matriz_carretera()`. Para volver a descargarlas
+(hacen falta unas 9 consultas, porque el servidor público acepta 100 puntos como máximo):
+
+```bash
+PYTHONPATH=src python -m ia_delivery.carreteras
+```
+
+La matriz en línea recta (`ia_delivery.distancias.matriz_distancias`, Haversine) se queda para comparar:
+por carretera sale de media un 33 % más.
 
 ## Simulador
 
