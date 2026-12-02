@@ -144,6 +144,19 @@ Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la
 streamlit run app/app.py
 ```
 
+### En línea (Render)
+
+**Abrir el simulador: https://ia-delivery-routes.onrender.com** (plan gratuito: si nadie lo ha usado en un rato, la
+primera visita tarda hasta un minuto en arrancar). Se vuelve a publicar solo cada vez que entra algo en `main`.
+
+El simulador se publica en [Render](https://render.com) con `render.yaml`:
+- instala `requirements.txt` con Python 3.12;
+- arranca Streamlit en el puerto que da Render (`--server.port $PORT --server.address 0.0.0.0`).
+
+No necesita nada más: lee la capa Gold y las matrices por carretera que ya están en el repositorio.
+
+Para crearlo, en Render: **New › Blueprint** con este repositorio, o **New › Web Service** con la URL pública del repositorio y los mismos comandos. El plan gratuito se duerme si no se usa: la primera visita tarda un poco en arrancar.
+
 ## Optimizador de rutas
 
 `src/ia_delivery/optimizador.py` calcula el plan de reparto con OR-Tools: cuántos camiones salen de
