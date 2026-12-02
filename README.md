@@ -181,6 +181,24 @@ Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, ti
 `PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir`, `distancias` y `rutas`. Cada ruta
 tiene `camion`, `paradas` (IdPedido en orden), `horas_llegada`, `km`, `unidades`, `horas` y `coste`.
 
+## Rendimiento (Goal 6)
+
+`python -m ia_delivery.rendimiento` ejecuta el optimizador con 50, 133, 250 y 500 pedidos (sacados de los
+reales con una semilla fija) y con 1, 5 y 10 s por búsqueda. Guarda la tabla en
+`docs/rendimiento/rendimiento.csv` y los gráficos en `docs/img/rendimiento/`.
+
+| Pedidos | Segundos (1 / 5 / 10 s por búsqueda) | Camiones | Mínimo por capacidad |
+|---|---|---|---|
+| 50 | 1,2 / 5,2 / 10,2 | 17 | 16 |
+| 133 | 4,4 / 16,4 / 25,0 | 44 | 41 |
+| 250 | 3,1 / 20,4 / 37,2 | 84 / 83 / 83 | 78 |
+| 500 | 6,6 / 12,1 / 22,5 | 167 | 154 |
+
+- **RNF-1 cumplido:** el caso más lento tarda 37 s, y 500 pedidos tardan 23 s como mucho.
+- **El tiempo depende de las vueltas de CP-SAT, no del número de pedidos:** con 250 pedidos CP-SAT encuentra un camión que sobra y se rehacen las rutas; con 500 se queda sin tiempo y para antes.
+- **Más tiempo de búsqueda apenas mejora el plan:** con 500 pedidos baja un 3 % los km y no quita camiones. Con 5 s se llega al mismo resultado que con 10 en casi la mitad de tiempo.
+- **Camiones entre un 6 y un 8 % por encima del mínimo por capacidad,** porque los pedidos no se pueden partir. Con 133, CP-SAT demuestra que 44 es el mínimo de verdad.
+
 ## Estructura
 
 ```
@@ -206,7 +224,7 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
 | | 4 | Restricciones de capacidad y caducidad, flota mínima | ✅ Con km por carretera (OSRM) y conectado al simulador: 44 camiones, todos los pedidos a tiempo |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | 🟡 Primeros tests de la carga |
-| | 6 | Análisis de rendimiento | ⏳ |
+| | 6 | Análisis de rendimiento | ✅ `rendimiento.py` (se puede repetir con los escenarios de Javier) |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ⏳ |
 
 ## Trabajo de Pol
