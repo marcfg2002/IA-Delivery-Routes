@@ -30,6 +30,7 @@ sys.path.insert(0, str(APP_DIR))
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
 from ia_delivery.optimizador import HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.trazados import trazados  # noqa: E402
 from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
     CSS_ANIMACIONES,
@@ -177,7 +178,22 @@ def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.Da
     return pd.DataFrame(filas)
 
 
-def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None) -> folium.Map:
+@st.cache_data(show_spinner=False)
+def trazados_viajes(viajes: tuple[tuple[tuple[float, float], ...], ...]) -> list:
+    """Trazado por carretera de cada viaje (OSRM). En caché: el mismo plan no se vuelve a pedir."""
+    return trazados(viajes)
+
+
+def viajes_del_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> tuple:
+    """Paradas (lat, lon) de cada viaje: Mataró, los pedidos en orden y vuelta a Mataró."""
+    posicion = pedidos.set_index("IdPedido")[["Latitud", "Longitud"]]
+    sede = (MATARO_LAT, MATARO_LON)
+    return tuple((sede, *(tuple(map(float, posicion.loc[p])) for p in ruta.paradas), sede)
+                 for ruta in plan.rutas)
+
+
+def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None,
+               formas: list | None = None) -> folium.Map:
     mapa = folium.Map(location=[40.3, -2.6], zoom_start=6, tiles=None)
     folium.TileLayer("OpenStreetMap", name="Mapa").add_to(mapa)
     # Fondo en grises para que destaquen los pedidos
@@ -198,16 +214,15 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None =
         ),
     ).add_to(mapa)
 
-    # Las rutas van debajo de los puntos. Se dibujan en línea recta entre paradas,
-    # pero los km y las horas del plan son por carretera.
+    # Las rutas van debajo de los puntos y siguen las carreteras (OSRM). Si no hay trazado
+    # de un viaje (OSRM no responde), se dibuja en línea recta y discontinua entre paradas.
     if plan is not None:
-        posicion = pedidos.set_index("IdPedido")[["Latitud", "Longitud"]]
-        sede = (MATARO_LAT, MATARO_LON)
-        for ruta in plan.rutas:
-            puntos = [sede, *(tuple(posicion.loc[p]) for p in ruta.paradas), sede]
+        formas = formas or [None] * len(plan.rutas)
+        for ruta, paradas, forma in zip(plan.rutas, viajes_del_plan(plan, pedidos), formas):
             folium.PolyLine(
-                puntos, color=RUTA, weight=2.5, opacity=0.55,
-                tooltip=(f"<b>Camión {ruta.camion}</b><br>{len(ruta.paradas)} pedidos, "
+                forma or list(paradas), color=RUTA, weight=2.5, opacity=0.6,
+                dash_array=None if forma else "6 6",
+                tooltip=(f"<b>Camión {ruta.camion}, viaje {ruta.viaje}</b><br>{len(ruta.paradas)} pedidos, "
                          f"{miles(ruta.unidades)} unidades<br>{ruta.km:.0f} km, {ruta.horas:.1f} h"),
             ).add_to(mapa)
 
@@ -318,11 +333,18 @@ tab_mapa, tab_rutas, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
 with tab_mapa:
     leyenda = "".join(
         f'<span><i style="background:{franja.color}"></i>{franja.etiqueta}</span>' for franja in FranjaDistancia)
-    nota_rutas = ("<span>Las líneas son las rutas de cada camión (dibujadas en línea recta entre paradas)."
-                  "</span>" if plan_actual else "")
+    formas = None
+    nota_rutas = ""
+    if plan_actual:
+        with st.spinner("Dibujando las rutas por carretera…"):
+            formas = trazados_viajes(viajes_del_plan(plan, pedidos))
+        sin_trazado = sum(f is None for f in formas)
+        nota_rutas = ("<span>Las líneas son las rutas de cada camión por carretera.</span>" if not sin_trazado else
+                      f"<span>Las líneas son las rutas de cada camión por carretera; {sin_trazado} sin conexión "
+                      "con el servidor de rutas van en línea recta discontinua.</span>")
     st.markdown(f'<div class="leyenda">{leyenda}<span>El tamaño del punto indica las unidades del pedido.'
                 f'</span>{nota_rutas}</div>', unsafe_allow_html=True)
-    st_folium(crear_mapa(pedidos, velocidad, plan if plan_actual else None),
+    st_folium(crear_mapa(pedidos, velocidad, plan if plan_actual else None, formas),
               height=560, use_container_width=True, returned_objects=[])
 
 with tab_rutas:
@@ -391,8 +413,9 @@ with tab_como:
         "#### Calcular rutas\n"
         "El optimizador (OR-Tools) agrupa los pedidos en camiones y decide el orden de las paradas. "
         "Primero busca la flota más pequeña que respeta la capacidad y la caducidad, y después los "
-        "menos kilómetros. Los km son reales por carretera (OSRM, sobre OpenStreetMap); en el mapa las "
-        "rutas se dibujan en línea recta entre paradas.\n\n"
+        "menos kilómetros. Los km son reales por carretera (OSRM, sobre OpenStreetMap), y en el mapa "
+        "cada ruta sigue las carreteras: OSRM busca el camino más corto entre paradas con Contraction "
+        "Hierarchies, una versión acelerada del algoritmo de Dijkstra.\n\n"
         "Con **Espera máxima** decides cuánto puede esperar un pedido ya listo a que vuelva un camión. "
         "Con 0 h cada camión hace un viaje; si dejas esperar, un mismo camión puede hacer varios y hacen "
         "falta menos, a cambio de que algunas entregas lleguen más tarde (nunca caducadas).\n\n"
