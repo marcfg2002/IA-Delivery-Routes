@@ -160,8 +160,21 @@ Mataró, a qué pedidos va cada uno y en qué orden.
 Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (65.282 km por carretera).
 Es la flota mínima: CP-SAT demuestra que con 43 la carga no cabe.
 
+**Varios viajes por camión** (`viajes.py`): un camión que ha vuelto a Mataró puede hacer otra ruta si
+sus pedidos no esperan más de `espera_max_horas` y nada caduca. Por defecto la espera es 0 (apartado
+1.5: no dejar pedidos esperando solo para ahorrar camiones), y con los datos reales todos los pedidos
+están listos a la vez, así que cada camión hace un viaje. Si se permite esperar:
+
+| Espera máxima | Camiones | Viajes | Entrega más tardía (h reales, caduca a las 168) |
+|---|---|---|---|
+| 0 h | 44 | 44 | 54,2 |
+| 12 h | 42 | 44 | 54,2 |
+| 24 h | 42 | 44 | 54,2 |
+| 48 h | 23 | 44 | 87,8 |
+
 ```bash
 python -m ia_delivery.optimizador        # 10 s por búsqueda; se puede pasar otro valor: ... optimizador 30
+python -m ia_delivery.optimizador 10 48  # 10 s por búsqueda y hasta 48 h de espera
 ```
 
 Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, tiempo_s=10)` devuelve un
