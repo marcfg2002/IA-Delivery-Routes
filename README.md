@@ -147,7 +147,10 @@ streamlit run app/app.py
 ### En línea (Render)
 
 **Abrir el simulador: https://ia-delivery-routes.onrender.com** (plan gratuito: si nadie lo ha usado en un rato, la
-primera visita tarda hasta un minuto en arrancar). Se vuelve a publicar solo cada vez que entra algo en `main`.
+primera visita tarda hasta un minuto en arrancar). **No se vuelve a publicar solo:** el servicio está creado con la URL
+pública del repositorio, y así Render no se entera de los commits nuevos. Después de fusionar algo en `main`, en el panel
+de Render hay que pulsar **Manual Deploy › Deploy latest commit**. Para que se publique solo, el dueño del repositorio
+tendría que conectarlo con la app de Render en GitHub.
 
 El simulador se publica en [Render](https://render.com) con `render.yaml`:
 - instala `requirements.txt` con Python 3.12;
