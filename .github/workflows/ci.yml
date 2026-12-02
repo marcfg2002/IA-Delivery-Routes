@@ -1,0 +1,54 @@
+# Tests en cada PR y en cada cambio en main; si pasan en main, Render publica la versión nueva.
+#
+# Para publicar, Render da una «Deploy Hook» (Settings › Deploy Hook del servicio ia-delivery-routes).
+# Es una clave: va guardada como secreto RENDER_DEPLOY_HOOK en GitHub (Settings › Secrets and
+# variables › Actions), que solo puede crear el dueño del repositorio. Sin el secreto, los tests se
+# pasan igual y el paso de Render solo deja un aviso.
+name: Tests y publicación en Render
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:  # ejecutarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Pasar los tests
+        run: python -m pytest tests -q
+        env:
+          PYTHONPATH: src
+
+  publicar:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Avisar a Render para que publique main
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::warning::Falta el secreto RENDER_DEPLOY_HOOK: los tests pasan, pero no se publica en Render."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+          echo "Render avisado: está publicando la última versión de main."
