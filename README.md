@@ -146,6 +146,9 @@ streamlit run app/app.py
 
 ### En línea (Render)
 
+**Abrir el simulador: https://ia-delivery-routes.onrender.com** (plan gratuito: si nadie lo ha usado en un rato, la
+primera visita tarda hasta un minuto en arrancar). Se vuelve a publicar solo cada vez que entra algo en `main`.
+
 El simulador se publica en [Render](https://render.com) con `render.yaml`:
 - instala `requirements.txt` con Python 3.12;
 - arranca Streamlit en el puerto que da Render (`--server.port $PORT --server.address 0.0.0.0`).
