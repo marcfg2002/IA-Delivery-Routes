@@ -147,10 +147,17 @@ streamlit run app/app.py
 ### En línea (Render)
 
 **Abrir el simulador: https://ia-delivery-routes.onrender.com** (plan gratuito: si nadie lo ha usado en un rato, la
-primera visita tarda hasta un minuto en arrancar). **No se vuelve a publicar solo:** el servicio está creado con la URL
-pública del repositorio, y así Render no se entera de los commits nuevos. Después de fusionar algo en `main`, en el panel
-de Render hay que pulsar **Manual Deploy › Deploy latest commit**. Para que se publique solo, el dueño del repositorio
-tendría que conectarlo con la app de Render en GitHub.
+primera visita tarda hasta un minuto en arrancar).
+
+**Tests y publicación automática** (`.github/workflows/ci.yml`, GitHub Actions):
+- En cada PR y en cada cambio en `main` se pasan todos los tests con Python 3.12.
+- Si pasan y el cambio está en `main`, se avisa a Render con la *Deploy Hook* del servicio y publica la versión nueva.
+- También se puede lanzar a mano desde la pestaña **Actions › Tests y publicación en Render › Run workflow**.
+
+La *Deploy Hook* es una clave y va guardada como secreto **`RENDER_DEPLOY_HOOK`** en GitHub. Solo el dueño del
+repositorio puede crearla: *Settings › Secrets and variables › Actions › New repository secret*, con el valor que da Render
+en *Settings › Deploy Hook* del servicio `ia-delivery-routes`. Mientras no esté, los tests se pasan igual, pero para
+publicar hay que pulsar en Render **Manual Deploy › Deploy latest commit**.
 
 El simulador se publica en [Render](https://render.com) con `render.yaml`:
 - instala `requirements.txt` con Python 3.12;
