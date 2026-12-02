@@ -35,7 +35,21 @@ def test_boton_calcular_muestra_el_plan_de_rutas():
     assert camiones >= _minimo_camiones(at)
     assert "133/133" in html  # todos los pedidos servidos
     assert "Todos los pedidos llegan antes de caducar." in html
-    assert len(at.dataframe[0].value) == camiones  # pestaña Rutas: una fila por camión
+    assert len(at.dataframe[0].value) == camiones  # sin espera, un viaje por camión: una fila cada uno
+
+
+def test_con_espera_un_camion_hace_varios_viajes():
+    at = AppTest.from_file(str(APP), default_timeout=240).run()
+    at.sidebar.select_slider[0].set_value(48).run()
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    html = _html(at)
+    camiones = int(re.search(r'<div class="cifra ruta">(\d+)</div>', html).group(1))
+    viajes = int(re.search(r'<div class="cifra">(\d+)</div><div class="que">viajes', html).group(1))
+    assert camiones < viajes  # algún camión repite
+    assert "133/133" in html
+    rutas = at.dataframe[0].value
+    assert len(rutas) == viajes and (rutas["Holgura"] >= 0).all()  # nada llega caducado
 
 
 def test_si_cambia_la_flota_el_plan_queda_viejo():

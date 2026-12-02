@@ -30,6 +30,7 @@ sys.path.insert(0, str(APP_DIR))
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
 from ia_delivery.optimizador import HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
     CSS_ANIMACIONES,
     RECORRIDO_HTML,
@@ -148,22 +149,27 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
 
 
 @st.cache_data(show_spinner=False)
-def planificar(capacidad: int, velocidad: float, coste_km: float) -> PlanRutas:
+def planificar(capacidad: int, velocidad: float, coste_km: float, espera: float) -> PlanRutas:
     """Plan de rutas con la flota mínima. Se guarda en caché: los mismos valores no se recalculan."""
     return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
-                    coste_km=coste_km, matriz_km=leer_matriz_carretera())
+                    coste_km=coste_km, espera_max_horas=espera, matriz_km=leer_matriz_carretera())
 
 
 def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.DataFrame:
-    """Una fila por camión: sus paradas, la carga y el margen que le sobra a la entrega más justa."""
+    """Una fila por viaje: camión, salida, paradas, carga y lo que le sobra a la entrega más justa."""
     por_id = pedidos.set_index("IdPedido")
+    listo_h = (por_id["FechaListo"] - por_id["FechaListo"].min()).dt.total_seconds() / 3600
     filas = []
     for ruta in plan.rutas:
         provincias = [str(por_id.at[p, "Provincia"]) for p in ruta.paradas]
-        # Horas de volante que tenía cada pedido (días de margen x horas al día) menos las que tarda en llegar
-        holgura = min(por_id.at[p, "MargenJITDias"] * HORAS_CONDUCCION_DIA - h for p, h in zip(ruta.paradas, ruta.horas_llegada))
+        # Horas de reloj (con los descansos del tacógrafo) que le sobran a cada entrega antes de caducar
+        holgura = min(
+            listo_h[p] + por_id.at[p, "MargenJITDias"] * HORAS_POR_DIA
+            - (ruta.salida_h + horas_reales(h, HORAS_CONDUCCION_DIA))
+            for p, h in zip(ruta.paradas, ruta.horas_llegada))
         filas.append({
-            "Camion": ruta.camion, "Recorrido": " → ".join(dict.fromkeys(provincias)),
+            "Camion": ruta.camion, "Viaje": ruta.viaje, "Salida": round(ruta.salida_h, 1),
+            "Recorrido": " → ".join(dict.fromkeys(provincias)),
             "Pedidos": len(ruta.paradas), "Unidades": ruta.unidades,
             "Carga": round(100 * ruta.unidades / capacidad), "Km": round(ruta.km),
             "Horas": round(ruta.horas, 1), "Coste": round(ruta.coste), "Holgura": round(holgura, 1),
@@ -235,6 +241,12 @@ with st.sidebar:
     coste_km = st.number_input("Coste por kilómetro (€)", min_value=0.10, max_value=10.0, value=1.20,
                                step=0.05, format="%.2f")
     st.write("")
+    espera = st.select_slider(
+        "Espera máxima de un pedido en Mataró", options=[0, 12, 24, 48], value=0,
+        format_func=lambda h: f"{h} h",
+        help="Cuánto puede esperar un pedido ya listo a que vuelva un camión para salir. Con 0 h cada "
+             "camión hace un solo viaje; si se permite esperar, un camión puede repetir y hacen falta "
+             "menos, pero las entregas llegan más tarde (siempre antes de caducar).")
     calcular = st.button("Calcular rutas", type="primary", width="stretch")
 
 # --- Cabecera y tira de expedición --------------------------------------------
@@ -268,13 +280,13 @@ st.markdown(
     f'<div class="{f"parada final {clase_cambio}".strip()}"><div class="punto"></div>'
     f'<div class="valor">{cifra_animada(minimo)}</div>'
     '<div class="que">camiones como mínimo</div>'
-    f'<div class="nota">con {miles(capacidad)} unidades por camión</div></div>'
+    f'<div class="nota">con {miles(capacidad)} unidades y un viaje por camión</div></div>'
     f'{RECORRIDO_HTML if entrada else ""}'
     '</div>',
     unsafe_allow_html=True)
 
 # --- Plan de rutas ---------------------------------------------------------------
-parametros = (int(capacidad), float(velocidad), float(coste_km))
+parametros = (int(capacidad), float(velocidad), float(coste_km), float(espera))
 if calcular:
     with st.spinner("Buscando la flota mínima y las rutas. Tarda alrededor de medio minuto…"):
         st.session_state["plan"] = (parametros, planificar(*parametros))
@@ -291,6 +303,7 @@ if "plan" in st.session_state:
     st.markdown(
         f'<div class="{"plan" if plan_actual else "plan viejo"}">'
         f'<div><div class="cifra ruta">{plan.num_camiones}</div><div class="que">camiones necesarios</div></div>'
+        f'<div><div class="cifra">{plan.num_viajes}</div><div class="que">viajes</div></div>'
         f'<div><div class="cifra">{miles(round(plan.km_totales))}</div><div class="que">km por carretera</div></div>'
         f'<div><div class="cifra">{miles(round(plan.coste_total))} €</div><div class="que">coste total</div></div>'
         f'<div><div class="cifra">{len(pedidos) - sin_servir}/{len(pedidos)}</div>'
@@ -321,6 +334,9 @@ with tab_rutas:
             rutas, hide_index=True, height=560, width="stretch",
             column_config={
                 "Camion": st.column_config.NumberColumn("Camión", format="%d"),
+                "Viaje": st.column_config.NumberColumn("Viaje", format="%d"),
+                "Salida": st.column_config.NumberColumn(
+                    "Sale", format="+%.0f h", help="Horas desde que están listos los primeros pedidos."),
                 "Recorrido": st.column_config.TextColumn("Recorrido desde Mataró", width="large"),
                 "Pedidos": st.column_config.NumberColumn("Pedidos", format="%d"),
                 "Unidades": None,
@@ -329,9 +345,9 @@ with tab_rutas:
                 "Horas": st.column_config.NumberColumn("Horas de volante", format="%.1f h"),
                 "Coste": st.column_config.NumberColumn("Coste", format="%d €"),
                 "Holgura": st.column_config.NumberColumn(
-                    "Margen de caducidad", format="%.1f h",
-                    help="Horas de volante que le sobran a la entrega más justa del camión antes de caducar "
-                         "(7 días de margen, 9 h de conducción al día)."),
+                    "Margen hasta caducar", format="%.0f h",
+                    help="Horas reales que le sobran a la entrega más justa del viaje antes de caducar, "
+                         "contando la espera en Mataró y los descansos del tacógrafo (9 h al volante al día)."),
             },
         )
 
@@ -377,6 +393,9 @@ with tab_como:
         "Primero busca la flota más pequeña que respeta la capacidad y la caducidad, y después los "
         "menos kilómetros. Los km son reales por carretera (OSRM, sobre OpenStreetMap); en el mapa las "
         "rutas se dibujan en línea recta entre paradas.\n\n"
+        "Con **Espera máxima** decides cuánto puede esperar un pedido ya listo a que vuelva un camión. "
+        "Con 0 h cada camión hace un viaje; si dejas esperar, un mismo camión puede hacer varios y hacen "
+        "falta menos, a cambio de que algunas entregas lleguen más tarde (nunca caducadas).\n\n"
         "#### De dónde salen los datos\n"
         "Los datos se organizan en tres capas, de lo más crudo a lo más útil:\n\n"
         "- **Bronze** (`data/raw`): el script SQL original de la base de datos, que nunca se modifica.\n"
