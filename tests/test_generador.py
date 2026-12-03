@@ -7,6 +7,7 @@ from ia_delivery.generador import (
     GeneradorConfig,
     cargar_escenario,
     generar_dataset,
+    iterar_escenarios,
     particionar,
     perfil_real,
 )
@@ -113,3 +114,16 @@ def test_lineas_por_pedido_mayor_que_catalogo(base_dir, tmp_path):
 @pytest.mark.skipif(not (PROCESSED_DIR / "Pedidos.csv").exists(), reason="sin data/processed")
 def test_perfil_real_detecta_lineas_por_pedido():
     assert perfil_real(load_tables())["lineas_por_pedido"] >= 1
+
+
+def test_iterar_escenarios_da_los_mismos_que_se_guardan(dataset, base_dir):
+    """La comparativa de algoritmos usa iterar_escenarios sin escribir en disco: tienen que ser
+    exactamente los mismos escenarios que guarda generar_dataset."""
+    out, _ = dataset
+    tablas = load_tables(base_dir)
+    for split, idx, esc in iterar_escenarios(tablas, CFG):
+        guardado = cargar_escenario(out, split, idx)
+        pd.testing.assert_frame_equal(esc["Pedidos"].reset_index(drop=True),
+                                      guardado["Pedidos"].reset_index(drop=True), check_dtype=False)
+        pd.testing.assert_frame_equal(esc["LineasPedido"].reset_index(drop=True),
+                                      guardado["LineasPedido"].reset_index(drop=True), check_dtype=False)
