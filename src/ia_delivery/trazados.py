@@ -12,6 +12,7 @@ recta entre paradas: el mapa nunca se queda sin rutas y el plan no cambia.
 from __future__ import annotations
 
 import json
+import logging
 import urllib.request
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 OSRM_RUTA_URL = "https://router.project-osrm.org/route/v1/driving/"
 HILOS = 4            # consultas a la vez: el servidor público de OSRM es compartido
 TIMEOUT_S = 15       # por consulta
+USER_AGENT = "IA-Delivery-Routes/1.0 (+https://github.com/marcfg2002/IA-Delivery-Routes)"
+REFERER = "https://ia-delivery-routes.onrender.com/"
+_LOGGER = logging.getLogger(__name__)
 
 Punto = tuple[float, float]  # (lat, lon)
 
@@ -51,14 +55,21 @@ def trazado_ruta(paradas: Sequence[Punto], timeout_s: float = TIMEOUT_S) -> list
         return None
     coords = ";".join(f"{lon:.6f},{lat:.6f}" for lat, lon in paradas)
     url = f"{OSRM_RUTA_URL}{coords}?overview=simplified&geometries=polyline"
+    solicitud = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Referer": REFERER},
+    )
     try:
-        with urllib.request.urlopen(url, timeout=timeout_s) as respuesta:
+        with urllib.request.urlopen(solicitud, timeout=timeout_s) as respuesta:
             datos = json.load(respuesta)
-        if datos.get("code") != "Ok" or not datos.get("routes"):
-            return None
-        return decodificar_polyline(datos["routes"][0]["geometry"])
-    except Exception:  # sin internet, servidor caído o saturado: se dibuja en línea recta
+    except (OSError, json.JSONDecodeError) as error:
+        _LOGGER.warning("Falló la petición a OSRM (%s): %s", type(error).__name__, error)
         return None
+
+    if datos.get("code") != "Ok" or not datos.get("routes"):
+        _LOGGER.warning("OSRM no devolvió una ruta (código: %s)", datos.get("code"))
+        return None
+    return decodificar_polyline(datos["routes"][0]["geometry"])
 
 
 def trazados(viajes: Sequence[Sequence[Punto]], hilos: int = HILOS) -> list[list[Punto] | None]:
