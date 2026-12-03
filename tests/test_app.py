@@ -103,3 +103,20 @@ def test_calidad_de_datos_resume_las_seis_tablas():
     # 500 clientes + 1.500 destinos + 17.689 líneas + 133 pedidos + 10.000 productos + 47 provincias
     assert "6 tablas y 29.869 filas revisadas, sin valores vacíos ni filas repetidas" in html
     assert "Un outlier no es un error" in html
+
+
+def test_sin_conexion_a_osrm_las_rutas_siguen_las_carreteras(monkeypatch):
+    """Como en Render, donde el servidor público de OSRM no responde: el mapa usa los tramos
+    guardados en la capa Gold y no hace falta ninguna petición."""
+    import ia_delivery.trazados as tz
+
+    def sin_red(*args, **kwargs):
+        raise AssertionError("no debería pedir nada a OSRM con la flota por defecto")
+
+    monkeypatch.setattr(tz, "trazado_ruta", sin_red)
+    at = AppTest.from_file(str(APP), default_timeout=180).run()
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    html = _html(at)
+    assert "Las líneas son las rutas de cada camión por carretera.</span>" in html
+    assert "discontinua" not in html

@@ -22,6 +22,7 @@ import pandas as pd
 
 from ia_delivery.analisis import correlaciones
 from ia_delivery.carreteras import cargar_matriz_carretera
+from ia_delivery.trazados import CSV_TRAMOS
 from ia_delivery.calidad import detalle_outliers, resumen_calidad
 from ia_delivery.data import PROCESSED_DIR, ROOT, build_orders, load_tables
 from ia_delivery.distancias import ORIGEN_ETIQUETA
@@ -38,6 +39,7 @@ class TablaGold(Enum):
     OUTLIERS = "outliers"
     CORRELACIONES = "correlaciones"
     CARRETERA_KM = "carretera_km"  # matriz (Mataró + destinos) x (Mataró + destinos)
+    TRAMOS_CARRETERA = "tramos_carretera"  # forma de los tramos por carretera (OSRM), para el mapa
 
     @property
     def archivo(self) -> str:
@@ -70,6 +72,14 @@ def tabla_a_matriz(tabla: pd.DataFrame) -> pd.DataFrame:
     return matriz
 
 
+def tramos_carretera() -> pd.DataFrame:
+    """Geometría de los tramos por carretera (`python -m ia_delivery.trazados`), o vacía si no está."""
+    if not CSV_TRAMOS.exists():
+        return pd.DataFrame({"Desde": pd.Series(dtype=str), "Hasta": pd.Series(dtype=str),
+                             "Geometria": pd.Series(dtype=str)})
+    return pd.read_csv(CSV_TRAMOS, dtype=str, keep_default_na=False)
+
+
 def construir_gold(tablas: dict[str, pd.DataFrame]) -> dict[TablaGold, pd.DataFrame]:
     """Calcula todas las tablas Gold a partir de las tablas Silver."""
     km_carretera, _ = cargar_matriz_carretera()
@@ -80,6 +90,7 @@ def construir_gold(tablas: dict[str, pd.DataFrame]) -> dict[TablaGold, pd.DataFr
         TablaGold.OUTLIERS: detalle_outliers(tablas),
         TablaGold.CORRELACIONES: correlaciones(pedidos),
         TablaGold.CARRETERA_KM: matriz_a_tabla(km_carretera),
+        TablaGold.TRAMOS_CARRETERA: tramos_carretera(),
     }
 
 
