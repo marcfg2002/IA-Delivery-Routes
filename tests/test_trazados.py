@@ -30,24 +30,27 @@ def _respuesta(datos):
 def test_pide_la_ruta_con_las_paradas_en_orden(monkeypatch):
     pedidas = []
 
-    def falso_urlopen(url, timeout):
-        pedidas.append(url)
+    def falso_urlopen(solicitud, timeout):
+        pedidas.append(solicitud)
         return _respuesta({"code": "Ok", "routes": [{"geometry": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"}]})
 
     monkeypatch.setattr(tz.urllib.request, "urlopen", falso_urlopen)
     forma = tz.trazado_ruta([MATARO, LLEIDA, MATARO])
     assert forma[0] == (38.5, -120.2) and len(forma) == 3
     # OSRM espera lon,lat y en el mismo orden que el viaje
-    assert "2.444500,41.538100;0.620000,41.617600;2.444500,41.538100" in pedidas[0]
+    assert "2.444500,41.538100;0.620000,41.617600;2.444500,41.538100" in pedidas[0].full_url
+    assert pedidas[0].get_header("User-agent") == tz.USER_AGENT
+    assert pedidas[0].get_header("Referer") == tz.REFERER
 
 
 @pytest.mark.parametrize("error", [OSError("sin internet"), TimeoutError()])
-def test_si_osrm_no_responde_devuelve_none(monkeypatch, error):
-    def falla(url, timeout):
+def test_si_osrm_no_responde_devuelve_none_y_registra_la_causa(monkeypatch, error, caplog):
+    def falla(solicitud, timeout):
         raise error
 
     monkeypatch.setattr(tz.urllib.request, "urlopen", falla)
     assert tz.trazado_ruta([MATARO, LLEIDA, MATARO]) is None
+    assert "Falló la petición a OSRM" in caplog.text
 
 
 def test_si_osrm_no_encuentra_ruta_devuelve_none(monkeypatch):
