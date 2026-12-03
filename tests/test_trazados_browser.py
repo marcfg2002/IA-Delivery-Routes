@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+
 import folium
 
-from app.trazados_browser import añadir_trazados_osrm
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+
+from trazados_browser import añadir_trazados_osrm
 
 
 def test_inserta_el_trazado_osrm_despues_de_inicializar_el_mapa():
