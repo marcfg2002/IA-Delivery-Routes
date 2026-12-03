@@ -14,6 +14,7 @@ Ejecutar desde la raíz del proyecto:
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -43,6 +44,9 @@ from animaciones import (  # noqa: E402
 from formato import miles  # noqa: E402
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
+from trazados_browser import añadir_trazados_osrm  # noqa: E402
+
+ES_RENDER = os.environ.get("RENDER", "").lower() == "true"
 
 st.set_page_config(page_title="Planificador de rutas · IA DELIVERY", page_icon="🚚", layout="wide")
 
@@ -193,7 +197,7 @@ def viajes_del_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> tuple:
 
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None,
-               formas: list | None = None) -> folium.Map:
+               formas: list | None = None, usar_trazados_navegador: bool = False) -> folium.Map:
     mapa = folium.Map(location=[40.3, -2.6], zoom_start=6, tiles=None)
     folium.TileLayer("OpenStreetMap", name="Mapa").add_to(mapa)
     # Fondo en grises para que destaquen los pedidos
@@ -214,17 +218,25 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None =
         ),
     ).add_to(mapa)
 
-    # Las rutas van debajo de los puntos y siguen las carreteras (OSRM). Si no hay trazado
-    # de un viaje (OSRM no responde), se dibuja en línea recta y discontinua entre paradas.
     if plan is not None:
-        formas = formas or [None] * len(plan.rutas)
-        for ruta, paradas, forma in zip(plan.rutas, viajes_del_plan(plan, pedidos), formas):
-            folium.PolyLine(
-                forma or list(paradas), color=RUTA, weight=2.5, opacity=0.6,
-                dash_array=None if forma else "6 6",
-                tooltip=(f"<b>Camión {ruta.camion}, viaje {ruta.viaje}</b><br>{len(ruta.paradas)} pedidos, "
-                         f"{miles(ruta.unidades)} unidades<br>{ruta.km:.0f} km, {ruta.horas:.1f} h"),
-            ).add_to(mapa)
+        if usar_trazados_navegador:
+            rutas_osrm = []
+            for ruta, paradas in zip(plan.rutas, viajes_del_plan(plan, pedidos)):
+                rutas_osrm.append({
+                    "paradas": list(paradas),
+                    "color": RUTA,
+                    "tooltip": (f"<b>Camión {ruta.camion}, viaje {ruta.viaje}</b><br>{len(ruta.paradas)} pedidos, "
+                                f"{miles(ruta.unidades)} unidades<br>{ruta.km:.0f} km, {ruta.horas:.1f} h"),
+                })
+        else:
+            formas = formas or [None] * len(plan.rutas)
+            for ruta, paradas, forma in zip(plan.rutas, viajes_del_plan(plan, pedidos), formas):
+                folium.PolyLine(
+                    forma or list(paradas), color=RUTA, weight=2.5, opacity=0.6,
+                    dash_array=None if forma else "6 6",
+                    tooltip=(f"<b>Camión {ruta.camion}, viaje {ruta.viaje}</b><br>{len(ruta.paradas)} pedidos, "
+                             f"{miles(ruta.unidades)} unidades<br>{ruta.km:.0f} km, {ruta.horas:.1f} h"),
+                ).add_to(mapa)
 
     u_min, u_max = pedidos["Unidades"].min(), pedidos["Unidades"].max()
     for p in pedidos.sort_values("CarreteraKm", ascending=False).itertuples():
@@ -238,6 +250,8 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None =
                 f"{miles(p.Unidades)} unidades<br>"
                 f"{p.CarreteraKm:.0f} km por carretera, {p.CarreteraKm / velocidad:.1f} h de ida"),
         ).add_to(mapa)
+    if plan is not None and usar_trazados_navegador and rutas_osrm:
+        añadir_trazados_osrm(mapa, rutas_osrm)
     return mapa
 
 
@@ -333,18 +347,24 @@ tab_mapa, tab_rutas, tab_pedidos, tab_analisis, tab_calidad, tab_como = st.tabs(
 with tab_mapa:
     leyenda = "".join(
         f'<span><i style="background:{franja.color}"></i>{franja.etiqueta}</span>' for franja in FranjaDistancia)
-    formas = None
     nota_rutas = ""
     if plan_actual:
-        with st.spinner("Dibujando las rutas por carretera…"):
-            formas = trazados_viajes(viajes_del_plan(plan, pedidos))
-        sin_trazado = sum(f is None for f in formas)
-        nota_rutas = ("<span>Las líneas son las rutas de cada camión por carretera.</span>" if not sin_trazado else
-                      f"<span>Las líneas son las rutas de cada camión por carretera; {sin_trazado} sin conexión "
-                      "con el servidor de rutas van en línea recta discontinua.</span>")
+        if ES_RENDER:
+            nota_rutas = ("<span>Las rutas se trazan por carretera desde el navegador (OSRM); "
+                          "si no responde, quedan en línea recta discontinua.</span>")
+            formas = None
+        else:
+            with st.spinner("Dibujando las rutas por carretera…"):
+                formas = trazados_viajes(viajes_del_plan(plan, pedidos))
+            sin_trazado = sum(f is None for f in formas)
+            nota_rutas = ("<span>Las líneas son las rutas de cada camión por carretera.</span>" if not sin_trazado else
+                          f"<span>Las líneas son las rutas de cada camión por carretera; {sin_trazado} sin conexión "
+                          "con el servidor de rutas van en línea recta discontinua.</span>")
+    else:
+        formas = None
     st.markdown(f'<div class="leyenda">{leyenda}<span>El tamaño del punto indica las unidades del pedido.'
                 f'</span>{nota_rutas}</div>', unsafe_allow_html=True)
-    st_folium(crear_mapa(pedidos, velocidad, plan if plan_actual else None, formas),
+    st_folium(crear_mapa(pedidos, velocidad, plan if plan_actual else None, formas, ES_RENDER),
               height=560, use_container_width=True, returned_objects=[])
 
 with tab_rutas:

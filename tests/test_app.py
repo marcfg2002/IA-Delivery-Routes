@@ -38,6 +38,14 @@ def test_boton_calcular_muestra_el_plan_de_rutas():
     assert len(at.dataframe[0].value) == camiones  # sin espera, un viaje por camión: una fila cada uno
 
 
+def test_render_pide_las_geometrias_desde_el_navegador(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    at = AppTest.from_file(str(APP), default_timeout=180).run()
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    assert "Las rutas se trazan por carretera desde el navegador (OSRM)" in _html(at)
+
+
 def test_con_espera_un_camion_hace_varios_viajes():
     at = AppTest.from_file(str(APP), default_timeout=240).run()
     at.sidebar.select_slider[0].set_value(48).run()
