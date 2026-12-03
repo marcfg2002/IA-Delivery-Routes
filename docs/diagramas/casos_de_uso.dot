@@ -1,0 +1,28 @@
+// Casos de uso del simulador. Se genera con: dot -Tpng -Gdpi=180 docs/diagramas/casos_de_uso.dot -o docs/img/diagramas/casos_de_uso.png
+digraph casos_de_uso {
+  rankdir=LR; nodesep=0.18; ranksep=1.2; bgcolor="white";
+  node [fontname="Inter", fontsize=11, fontcolor="#12343B"];
+  edge [color="#4E6A70", arrowhead=none, penwidth=1.1];
+
+  planificador [label="Responsable de\nlogística\n(IA DELIVERY)", shape=box, style="rounded,filled", fillcolor="#12343B", fontcolor="white", color="#12343B"];
+  equipo [label="Equipo de\ndesarrollo", shape=box, style="rounded,filled", fillcolor="#F3F6F7", color="#9fb3b8"];
+
+  subgraph cluster_sistema { label="IA-Delivery-Routes (simulador y herramientas)"; fontname="Inter Semi Bold"; fontsize=12; fontcolor="#0E7C86"; style="rounded"; color="#0E7C86";
+    node [shape=ellipse, style=filled, fillcolor="#F3F6F7", color="#D5DEE0"];
+    cu1 [label="CU-1 Ver los pedidos\npendientes en el mapa"];
+    cu2 [label="CU-2 Configurar la flota\n(capacidad, velocidad, €/km)"];
+    cu3 [label="CU-3 Calcular rutas y\nflota mínima", fillcolor="#0E7C86", fontcolor="white", color="#0E7C86"];
+    cu4 [label="CU-4 Consultar la ruta\nde cada camión"];
+    cu5 [label="CU-5 Permitir espera en\nMataró (varios viajes)"];
+    cu6 [label="CU-6 Revisar análisis y\ncalidad de los datos"];
+    cu7 [label="CU-7 Leer «Cómo funciona»"];
+    cu8 [label="CU-8 Regenerar datos\n(Silver, Gold, matriz OSRM)"];
+    cu9 [label="CU-9 Comparar algoritmos\ny medir rendimiento"];
+    cu10 [label="CU-10 Publicar una versión\n(tests y Render)"];
+  }
+  planificador -> {cu7 cu1 cu2 cu3 cu4 cu5 cu6};
+  equipo -> {cu8 cu9 cu10};
+  cu3 -> cu2 [style=dashed, arrowhead=vee, constraint=false, label=" «include»", fontname="Inter", fontsize=9, fontcolor="#4E6A70"];
+  cu5 -> cu3 [style=dashed, arrowhead=vee, constraint=false, label=" «extend»", fontname="Inter", fontsize=9, fontcolor="#4E6A70"];
+  cu4 -> cu3 [style=dashed, arrowhead=vee, constraint=false, label=" «include»", fontname="Inter", fontsize=9, fontcolor="#4E6A70"];
+}

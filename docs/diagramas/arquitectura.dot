@@ -1,0 +1,52 @@
+// Arquitectura de IA-Delivery-Routes. Se genera con: dot -Tpng -Gdpi=180 docs/diagramas/arquitectura.dot -o docs/img/diagramas/arquitectura.png
+digraph arquitectura {
+  rankdir=TB; nodesep=0.3; ranksep=0.45; newrank=true; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Inter", fontsize=11, color="#D5DEE0", fillcolor="#F3F6F7", fontcolor="#12343B", penwidth=1.2, margin="0.18,0.08"];
+  edge [fontname="Inter", fontsize=9, color="#4E6A70", fontcolor="#4E6A70", arrowsize=0.7];
+
+  subgraph cluster_bronze { label="Bronze · data/raw"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#8a6d1f"; style="rounded,dashed"; color="#D99A00";
+    sql [label="BDIADelivery_MySQL.sql\n(script de los profes,\nnunca se modifica)"]; }
+  subgraph cluster_silver { label="Silver · data/processed"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#4E6A70"; style="rounded,dashed"; color="#9fb3b8";
+    csv [label="6 tablas en CSV"];
+    matriz [label="Matriz por carretera\n128 × 128 (km y min)"]; }
+  subgraph cluster_gold { label="Gold · data/gold"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#0E7C86"; style="rounded,dashed"; color="#0E7C86";
+    gold [label="Pedidos, calidad, outliers,\ncorrelaciones y matriz\n(Parquet)"]; }
+
+  loader [label="sql_loader.py\nlee los INSERT", fillcolor="white"];
+  carreteras [label="carreteras.py\nOSRM table (9 consultas)", fillcolor="white"];
+  goldpy [label="gold.py\nbuild_orders + análisis", fillcolor="white"];
+  generador [label="generador.py\n100 escenarios de 500 pedidos\n70 / 15 / 15", fillcolor="white"];
+
+  subgraph cluster_ia { label="IA: cálculo de rutas"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#12343B"; style="rounded"; color="#12343B";
+    opt [label="optimizador.py\nOR-Tools (GLS) + CP-SAT\nflota mínima", fillcolor="#12343B", fontcolor="white", color="#12343B"];
+    viajes [label="viajes.py\nvarios viajes por camión", fillcolor="white"]; }
+
+  subgraph cluster_eval { label="Validación"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#2a78d6"; style="rounded"; color="#2a78d6";
+    comparativa [label="comparativa.py\n11 algoritmos", fillcolor="white"];
+    rendimiento [label="rendimiento.py\ntiempos (RNF-1)", fillcolor="white"];
+    tests [label="tests/ (191)\npytest", fillcolor="white"]; }
+
+  subgraph cluster_app { label="Simulador web"; fontname="Inter Semi Bold"; fontsize=11; fontcolor="#0E7C86"; style="rounded"; color="#0E7C86";
+    app [label="app/app.py\nStreamlit + folium", fillcolor="#0E7C86", fontcolor="white", color="#0E7C86"];
+    trazados [label="trazados.py\nOSRM route (camino\nmás corto por carretera)", fillcolor="white"]; }
+
+  osrm [label="OSRM\n(OpenStreetMap)", shape=cylinder, fillcolor="#fff7e6", color="#D99A00"];
+  usuario [label="Usuario\n(navegador)", shape=ellipse, fillcolor="white"];
+  github [label="GitHub\n(main)", shape=box3d, fillcolor="white"];
+  actions [label="GitHub Actions\ntests en cada PR", fillcolor="white"];
+  render [label="Render\nia-delivery-routes.onrender.com", shape=box3d, fillcolor="white"];
+
+  {rank=same; sql; osrm;}
+  {rank=same; loader; carreteras;}
+  {rank=same; csv; matriz;}
+  sql -> loader -> csv -> goldpy -> gold;
+  osrm -> carreteras [style=dashed, label=" una vez"]; carreteras -> matriz -> goldpy;
+  csv -> generador;
+  gold -> app [label="solo lee"];
+  app -> opt [label="Calcular rutas"]; opt -> viajes; viajes -> app [label="plan"];
+  app -> trazados; trazados -> osrm [style=dashed, label="por viaje"];
+  generador -> comparativa; generador -> rendimiento; opt -> comparativa; opt -> rendimiento;
+  usuario -> render -> app [label="HTTPS"];
+  github -> actions -> render [label="si pasan los tests"];
+  tests -> actions [style=dotted, arrowhead=none];
+}

@@ -130,8 +130,10 @@ por carretera sale de media un 33 % más.
 Simulador en Streamlit. Tiene seis pestañas:
 
 - **Mapa**: los pedidos sobre el mapa y, después de calcular, las rutas de cada camión siguiendo las carreteras
-  (`trazados.py`: OSRM da el camino más corto con Contraction Hierarchies, una versión acelerada de Dijkstra;
-  si no responde, ese viaje se dibuja en línea recta discontinua).
+  (`trazados.py`: OSRM da el camino más corto con Contraction Hierarchies, una versión acelerada de Dijkstra).
+  Los tramos se descargan una vez (`python -m ia_delivery.trazados`: Mataró con cada destino y destinos a menos
+  de 500 km) y van en la capa Gold, así que el mapa no necesita internet, también en Render. Si falta un tramo
+  se pide a OSRM en ese momento y, si no responde, va en línea recta discontinua.
 - **Rutas**: una fila por camión con su recorrido, carga, km, horas, coste y margen de caducidad.
 - **Pedidos**: la tabla con horas de ida y coste.
 - **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
