@@ -1,0 +1,342 @@
+Algoritmo,Clave,Familia,Camiones,Km,Coste,Valido,Segundos,MinimoCapacidad,Conjunto,Escenario,Pedidos
+Un camión por pedido,un_camion_por_pedido,Referencia,500,549771,659725,True,0.0,156,val,7,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,168,193697,232437,True,0.02,156,val,7,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,192382,230858,True,0.3,156,val,7,500
+Barrido (sweep),barrido,Heurística clásica,177,229152,274982,True,0.0,156,val,7,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,192198,230638,True,1.22,156,val,7,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,189464,227357,True,1.67,156,val,7,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",168,192393,230872,True,1.77,156,val,7,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,188112,225734,True,11.03,156,val,7,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,188112,225734,True,11.12,156,val,7,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,188112,225734,True,11.03,156,val,7,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,188112,225734,True,21.54,156,val,7,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,548680,658417,True,0.0,155,val,12,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,190383,228459,True,0.02,155,val,12,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,189134,226961,True,0.3,155,val,12,500
+Barrido (sweep),barrido,Heurística clásica,176,227868,273442,True,0.0,155,val,12,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,188905,226686,True,1.23,155,val,12,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,187917,225501,True,1.67,155,val,12,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190891,229070,True,1.63,155,val,12,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,186608,223929,True,11.05,155,val,12,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,186608,223929,True,11.13,155,val,12,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,186608,223929,True,11.12,155,val,12,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,186608,223929,True,21.71,155,val,12,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,537942,645531,True,0.0,154,val,31,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,186640,223968,True,0.02,154,val,31,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,184952,221942,True,0.27,154,val,31,500
+Barrido (sweep),barrido,Heurística clásica,178,227665,273198,True,0.0,154,val,31,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,187269,224723,True,1.48,154,val,31,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",166,184072,220887,True,1.55,154,val,31,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,186601,223922,True,1.5,154,val,31,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,183687,220425,True,11.2,154,val,31,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,183687,220425,True,11.32,154,val,31,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,183687,220425,True,11.38,154,val,31,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,183687,220425,True,21.66,154,val,31,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,551104,661324,True,0.0,153,val,35,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189965,227957,True,0.02,153,val,35,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,169,189537,227444,True,0.29,153,val,35,500
+Barrido (sweep),barrido,Heurística clásica,172,228911,274693,True,0.0,153,val,35,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,190439,228527,True,1.23,153,val,35,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,188617,226341,True,1.41,153,val,35,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,191035,229242,True,1.45,153,val,35,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,188474,226168,True,11.0,153,val,35,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,188474,226168,True,11.23,153,val,35,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,188474,226168,True,11.12,153,val,35,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,165,189310,227172,True,40.14,153,val,35,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,547980,657576,True,0.0,155,val,45,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,166,188907,226689,True,0.02,155,val,45,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,167,188783,226540,True,0.27,155,val,45,500
+Barrido (sweep),barrido,Heurística clásica,178,234035,280842,True,0.0,155,val,45,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",166,189476,227372,True,1.34,155,val,45,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",166,186815,224178,True,1.65,155,val,45,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",166,189154,226985,True,1.67,155,val,45,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,186546,223855,True,11.11,155,val,45,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,186546,223855,True,11.18,155,val,45,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,186546,223855,True,11.11,155,val,45,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,165,189409,227291,True,42.78,155,val,45,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,538388,646065,True,0.0,154,val,50,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,187285,224743,True,0.02,154,val,50,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,185179,222215,True,0.25,154,val,50,500
+Barrido (sweep),barrido,Heurística clásica,175,225199,270239,True,0.0,154,val,50,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,187941,225530,True,1.27,154,val,50,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,185106,222127,True,1.53,154,val,50,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,187825,225390,True,1.71,154,val,50,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,183593,220311,True,11.23,154,val,50,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,183593,220311,True,11.12,154,val,50,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,183593,220311,True,11.11,154,val,50,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,183593,220311,True,21.72,154,val,50,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,550396,660475,True,0.0,154,val,55,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191032,229238,True,0.03,154,val,55,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,188735,226482,True,0.33,154,val,55,500
+Barrido (sweep),barrido,Heurística clásica,173,225096,270115,True,0.0,154,val,55,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,190165,228198,True,1.36,154,val,55,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,187908,225490,True,1.54,154,val,55,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190575,228690,True,1.57,154,val,55,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,187685,225222,True,11.19,154,val,55,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,187685,225222,True,11.13,154,val,55,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,187685,225222,True,11.13,154,val,55,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,189801,227761,True,39.31,154,val,55,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,535795,642954,True,0.0,156,val,59,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,185397,222476,True,0.02,156,val,59,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,167,185278,222334,True,0.31,156,val,59,500
+Barrido (sweep),barrido,Heurística clásica,177,229902,275882,True,0.0,156,val,59,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,186971,224365,True,1.47,156,val,59,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,184778,221734,True,1.69,156,val,59,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,186973,224368,True,1.67,156,val,59,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,183544,220253,True,11.05,156,val,59,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,183544,220253,True,11.18,156,val,59,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,183544,220253,True,11.36,156,val,59,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,183544,220253,True,21.76,156,val,59,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,555655,666786,True,0.0,156,val,68,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,193432,232119,True,0.03,156,val,68,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,192942,231530,True,0.4,156,val,68,500
+Barrido (sweep),barrido,Heurística clásica,177,231611,277933,True,0.0,156,val,68,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,194102,232923,True,1.31,156,val,68,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,191080,229296,True,1.68,156,val,68,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",168,193289,231947,True,1.59,156,val,68,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,189355,227226,True,11.01,156,val,68,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,189355,227226,True,11.05,156,val,68,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,189355,227226,True,11.65,156,val,68,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,189355,227226,True,21.85,156,val,68,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,545143,654171,True,0.0,154,val,75,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,166,187784,225340,True,0.03,154,val,75,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,167,187313,224775,True,0.33,154,val,75,500
+Barrido (sweep),barrido,Heurística clásica,173,227961,273553,True,0.0,154,val,75,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,189629,227555,True,1.34,154,val,75,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,186550,223861,True,1.63,154,val,75,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,188065,225678,True,1.57,154,val,75,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,186338,223606,True,11.23,154,val,75,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,186338,223606,True,11.12,154,val,75,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,186338,223606,True,11.26,154,val,75,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,165,187794,225353,True,58.14,154,val,75,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,555157,666189,True,0.0,155,val,83,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,168,194955,233946,True,0.02,155,val,83,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,192425,230910,True,0.27,155,val,83,500
+Barrido (sweep),barrido,Heurística clásica,178,234157,280988,True,0.0,155,val,83,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,192986,231583,True,1.27,155,val,83,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",166,189898,227877,True,1.4,155,val,83,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,193391,232069,True,1.56,155,val,83,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,189331,227197,True,11.21,155,val,83,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,189331,227197,True,11.3,155,val,83,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189331,227197,True,11.36,155,val,83,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,189331,227197,True,21.79,155,val,83,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,543739,652487,True,0.0,155,val,86,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189965,227958,True,0.03,155,val,86,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,186470,223764,True,1.13,155,val,86,500
+Barrido (sweep),barrido,Heurística clásica,175,226534,271841,True,0.0,155,val,86,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,189780,227736,True,1.39,155,val,86,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,186741,224090,True,1.45,155,val,86,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190567,228680,True,1.89,155,val,86,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,185519,222623,True,11.17,155,val,86,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,185519,222623,True,11.19,155,val,86,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,185519,222623,True,11.0,155,val,86,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,185519,222623,True,21.48,155,val,86,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,550695,660833,True,0.0,154,val,89,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191377,229652,True,0.02,154,val,89,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,190408,228490,True,0.26,154,val,89,500
+Barrido (sweep),barrido,Heurística clásica,173,229754,275704,True,0.0,154,val,89,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,190538,228646,True,1.17,154,val,89,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,189282,227138,True,1.63,154,val,89,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190915,229098,True,1.58,154,val,89,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,187819,225383,True,11.34,154,val,89,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,187819,225383,True,11.16,154,val,89,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,187819,225383,True,11.13,154,val,89,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,187819,225383,True,21.82,154,val,89,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,553239,663887,True,0.0,155,val,91,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191015,229218,True,0.03,155,val,91,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,190908,229090,True,0.3,155,val,91,500
+Barrido (sweep),barrido,Heurística clásica,177,229585,275501,True,0.0,155,val,91,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,191288,229545,True,1.32,155,val,91,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,189325,227190,True,1.44,155,val,91,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190335,228402,True,1.44,155,val,91,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,188719,226463,True,11.01,155,val,91,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,188719,226463,True,11.22,155,val,91,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,188719,226463,True,11.18,155,val,91,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,188719,226463,True,21.81,155,val,91,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,539375,647250,True,0.0,155,val,99,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,188449,226139,True,0.02,155,val,99,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,186457,223748,True,0.27,155,val,99,500
+Barrido (sweep),barrido,Heurística clásica,176,224764,269716,True,0.0,155,val,99,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,187447,224937,True,1.29,155,val,99,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,185790,222948,True,1.67,155,val,99,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",168,188596,226315,True,1.8,155,val,99,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,185320,222384,True,11.23,155,val,99,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,185320,222384,True,11.03,155,val,99,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,185320,222384,True,11.13,155,val,99,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,185320,222384,True,21.94,155,val,99,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,546416,655699,True,0.0,154,test,9,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189123,226947,True,0.04,154,test,9,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,169,188351,226022,True,0.54,154,test,9,500
+Barrido (sweep),barrido,Heurística clásica,176,223113,267736,True,0.0,154,test,9,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,188776,226531,True,1.22,154,test,9,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,187474,224969,True,1.45,154,test,9,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",166,188473,226167,True,1.47,154,test,9,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,186459,223751,True,11.0,154,test,9,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,187786,225343,True,11.08,154,test,9,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,188123,225748,True,11.08,154,test,9,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,187791,225349,True,21.72,154,test,9,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,547812,657374,True,0.0,155,test,13,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189072,226887,True,0.02,155,test,13,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,171,190002,228003,True,0.29,155,test,13,500
+Barrido (sweep),barrido,Heurística clásica,178,234597,281516,True,0.0,155,test,13,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,188994,226793,True,1.27,155,test,13,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,188100,225720,True,1.46,155,test,13,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",166,189668,227601,True,1.62,155,test,13,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,186810,224172,True,11.12,155,test,13,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,186810,224172,True,11.0,155,test,13,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,186810,224172,True,11.17,155,test,13,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,186810,224172,True,22.21,155,test,13,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,560830,672997,True,0.0,153,test,14,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,193790,232548,True,0.03,153,test,14,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,170,193053,231664,True,0.3,153,test,14,500
+Barrido (sweep),barrido,Heurística clásica,174,231722,278066,True,0.0,153,test,14,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",166,191829,230195,True,1.21,153,test,14,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,192629,231154,True,1.4,153,test,14,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,192814,231377,True,1.47,153,test,14,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,190198,228238,True,11.89,153,test,14,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,190198,228238,True,11.08,153,test,14,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,190198,228238,True,11.22,153,test,14,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,190198,228238,True,21.83,153,test,14,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,550057,660069,True,0.0,153,test,15,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191135,229362,True,0.03,153,test,15,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,167,188851,226622,True,0.31,153,test,15,500
+Barrido (sweep),barrido,Heurística clásica,175,229078,274894,True,0.0,153,test,15,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,191135,229362,True,1.22,153,test,15,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,188819,226583,True,1.52,153,test,15,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,191073,229287,True,1.99,153,test,15,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,187699,225239,True,11.22,153,test,15,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,187371,224845,True,11.27,153,test,15,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,187699,225239,True,11.34,153,test,15,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,187699,225239,True,21.87,153,test,15,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,550830,660996,True,0.0,155,test,20,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191163,229395,True,0.03,155,test,20,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,190478,228574,True,0.51,155,test,20,500
+Barrido (sweep),barrido,Heurística clásica,176,233355,280026,True,0.0,155,test,20,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,192161,230593,True,1.4,155,test,20,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,189641,227569,True,1.47,155,test,20,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,192092,230510,True,2.06,155,test,20,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,189087,226905,True,11.19,155,test,20,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,189087,226905,True,11.51,155,test,20,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189087,226905,True,11.38,155,test,20,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,189087,226905,True,22.16,155,test,20,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,547042,656450,True,0.0,155,test,23,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189719,227663,True,0.03,155,test,23,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,169,188999,226799,True,0.34,155,test,23,500
+Barrido (sweep),barrido,Heurística clásica,176,228794,274552,True,0.0,155,test,23,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,189595,227514,True,1.28,155,test,23,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,187118,224541,True,1.44,155,test,23,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190555,228666,True,1.46,155,test,23,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,186799,224159,True,11.03,155,test,23,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,186799,224159,True,11.14,155,test,23,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,186799,224159,True,11.38,155,test,23,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,186799,224159,True,22.44,155,test,23,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,552972,663567,True,0.0,154,test,36,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,166,190776,228931,True,0.03,154,test,36,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,190824,228989,True,0.32,154,test,36,500
+Barrido (sweep),barrido,Heurística clásica,175,227194,272633,True,0.0,154,test,36,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,191778,230134,True,1.34,154,test,36,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,190076,228092,True,1.67,154,test,36,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,190912,229095,True,1.89,154,test,36,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,189773,227727,True,11.66,154,test,36,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,189773,227727,True,11.12,154,test,36,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189773,227727,True,11.42,154,test,36,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,189773,227727,True,21.84,154,test,36,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,531118,637341,True,0.0,155,test,37,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,183501,220202,True,0.03,155,test,37,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,169,182395,218875,True,0.41,155,test,37,500
+Barrido (sweep),barrido,Heurística clásica,176,223362,268035,True,0.0,155,test,37,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,183613,220336,True,1.83,155,test,37,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,182309,218771,True,1.77,155,test,37,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,183860,220632,True,1.98,155,test,37,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,181036,217244,True,11.69,155,test,37,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,181036,217244,True,11.59,155,test,37,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,181036,217244,True,11.28,155,test,37,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,181036,217244,True,22.21,155,test,37,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,554287,665144,True,0.0,153,test,42,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,192666,231199,True,0.03,153,test,42,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,190734,228880,True,0.4,153,test,42,500
+Barrido (sweep),barrido,Heurística clásica,175,230068,276081,True,0.0,153,test,42,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,193557,232269,True,1.61,153,test,42,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,190884,229061,True,1.9,153,test,42,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",168,193010,231612,True,2.55,153,test,42,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,189210,227052,True,11.4,153,test,42,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,189210,227052,True,11.58,153,test,42,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189210,227052,True,11.35,153,test,42,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,165,190916,229099,True,62.53,153,test,42,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,546802,656162,True,0.0,153,test,48,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,189452,227343,True,0.02,153,test,48,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,188192,225831,True,0.27,153,test,48,500
+Barrido (sweep),barrido,Heurística clásica,174,231764,278117,True,0.0,153,test,48,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,189647,227577,True,1.29,153,test,48,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,187204,224645,True,1.66,153,test,48,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,188487,226184,True,1.86,153,test,48,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,186748,224098,True,11.36,153,test,48,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,186748,224098,True,11.42,153,test,48,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,186748,224098,True,11.22,153,test,48,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,192808,231370,True,40.94,153,test,48,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,542173,650607,True,0.0,154,test,54,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,188129,225754,True,0.02,154,test,54,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,186984,224381,True,0.26,154,test,54,500
+Barrido (sweep),barrido,Heurística clásica,174,224977,269972,True,0.0,154,test,54,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,188328,225994,True,1.19,154,test,54,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",166,184903,221884,True,1.5,154,test,54,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,187272,224726,True,1.45,154,test,54,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,186705,224045,True,11.22,154,test,54,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,186705,224045,True,11.27,154,test,54,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,184437,221324,True,11.14,154,test,54,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,186705,224045,True,22.24,154,test,54,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,536752,644103,True,0.0,156,test,65,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,188979,226775,True,0.02,156,test,65,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,184429,221314,True,0.34,156,test,65,500
+Barrido (sweep),barrido,Heurística clásica,177,225891,271069,True,0.0,156,test,65,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,188807,226568,True,1.57,156,test,65,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,184550,221460,True,1.54,156,test,65,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",166,187214,224657,True,1.77,156,test,65,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,183236,219884,True,11.09,156,test,65,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,183236,219884,True,11.12,156,test,65,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,166,183236,219884,True,11.23,156,test,65,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,166,183236,219884,True,21.83,156,test,65,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,559924,671909,True,0.0,156,test,66,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,168,194536,233443,True,0.02,156,test,66,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,167,192328,230794,True,0.31,156,test,66,500
+Barrido (sweep),barrido,Heurística clásica,178,238032,285639,True,0.0,156,test,66,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,192547,231057,True,1.28,156,test,66,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,192767,231320,True,1.5,156,test,66,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",168,194352,233222,True,1.79,156,test,66,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,190915,229099,True,11.72,156,test,66,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,190915,229099,True,11.53,156,test,66,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,190915,229099,True,11.45,156,test,66,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,190915,229099,True,21.68,156,test,66,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,558421,670106,True,0.0,154,test,67,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,193251,231902,True,0.02,154,test,67,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,169,191991,230389,True,0.27,154,test,67,500
+Barrido (sweep),barrido,Heurística clásica,175,234169,281003,True,0.0,154,test,67,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,193139,231767,True,1.59,154,test,67,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",167,190879,229055,True,1.48,154,test,67,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,192560,231073,True,1.59,154,test,67,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,166,189720,227664,True,11.01,154,test,67,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,166,193156,231787,True,11.25,154,test,67,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189693,227632,True,11.13,154,test,67,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,165,192833,231400,True,42.0,154,test,67,500
+Un camión por pedido,un_camion_por_pedido,Referencia,500,552832,663399,True,0.0,155,test,78,500
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,167,191667,230001,True,0.02,155,test,78,500
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,168,191749,230099,True,0.27,155,test,78,500
+Barrido (sweep),barrido,Heurística clásica,178,233242,279891,True,0.0,155,test,78,500
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",167,191361,229633,True,1.19,155,test,78,500
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",168,190502,228603,True,1.8,155,test,78,500
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",167,191769,230123,True,1.65,155,test,78,500
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,167,189440,227328,True,11.21,155,test,78,500
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,167,189440,227328,True,11.33,155,test,78,500
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,167,189440,227328,True,11.61,155,test,78,500
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,167,189440,227328,True,21.96,155,test,78,500
+Un camión por pedido,un_camion_por_pedido,Referencia,133,183867,220640,True,0.0,41,real,0,133
+Vecino más cercano,vecino_mas_cercano,Heurística clásica,45,68353,82024,True,0.0,41,real,0,133
+Clarke-Wright (ahorros),clarke_wright,Heurística clásica,45,65786,78943,True,0.02,41,real,0,133
+Barrido (sweep),barrido,Heurística clásica,47,80294,96352,True,0.0,41,real,0,133
+OR-Tools: arco más barato,ortools_cheapest_arc,"OR-Tools, primera solución",45,68353,82024,True,0.05,41,real,0,133
+OR-Tools: ahorros,ortools_savings,"OR-Tools, primera solución",45,65903,79084,True,0.06,41,real,0,133
+OR-Tools: inserción en paralelo,ortools_insercion,"OR-Tools, primera solución",45,69428,83314,True,0.06,41,real,0,133
+OR-Tools + Guided Local Search,ortools_gls,OR-Tools + metaheurística,45,65268,78322,True,10.03,41,real,0,133
+OR-Tools + recocido simulado,ortools_recocido,OR-Tools + metaheurística,45,65268,78322,True,10.05,41,real,0,133
+OR-Tools + búsqueda tabú,ortools_tabu,OR-Tools + metaheurística,45,65268,78322,True,10.06,41,real,0,133
+OR-Tools + GLS + CP-SAT (el nuestro),ortools_cpsat,El nuestro,44,65141,78169,True,24.57,41,real,0,133

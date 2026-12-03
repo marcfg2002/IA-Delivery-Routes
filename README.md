@@ -224,6 +224,41 @@ reales con una semilla fija) y con 1, 5 y 10 s por búsqueda. Guarda la tabla en
 - **Más tiempo de búsqueda apenas mejora el plan:** con 500 pedidos baja un 3 % los km y no quita camiones. Con 5 s se llega al mismo resultado que con 10 en casi la mitad de tiempo.
 - **Camiones entre un 6 y un 8 % por encima del mínimo por capacidad,** porque los pedidos no se pueden partir. Con 133, CP-SAT demuestra que 44 es el mínimo de verdad.
 
+## Comparativa de algoritmos de rutas
+
+¿Por qué OR-Tools + GLS + CP-SAT y no otro? Lo comparamos con 10 alternativas en el mismo problema
+(capacidad, caducidad y un viaje por camión), con `src/ia_delivery/comparativa.py`:
+
+- **Referencia:** un camión por pedido.
+- **Heurísticas clásicas** (programadas por nosotros): vecino más cercano, Clarke-Wright (ahorros) y barrido.
+- **OR-Tools, solo la primera solución:** arco más barato, ahorros e inserción en paralelo.
+- **OR-Tools + metaheurística** (10 s cada una): Guided Local Search, búsqueda tabú y recocido simulado.
+- **El nuestro:** GLS + CP-SAT para quitar camiones (lo que usa `resolver`).
+
+Elegimos con los **15 escenarios de validación** del generador y confirmamos con los **15 de prueba** (500 pedidos
+cada uno) y con los **133 pedidos reales**, para no elegir y medir con los mismos datos. Métricas (clase de métricas):
+% de planes válidos, % de acierto (saca la flota más pequeña), MAE y RMSE de camiones de más y % de km de más.
+
+| Algoritmo | Acierto validación | Acierto prueba | MAE camiones (prueba) | Reales (camiones) | Tiempo |
+|---|---:|---:|---:|---:|---:|
+| **OR-Tools + GLS + CP-SAT (el nuestro)** | **93 %** | **87 %** | **0,13** | **44** | 27 s |
+| OR-Tools + Guided Local Search | 67 % | 67 % | 0,40 | 45 | 11 s |
+| OR-Tools + recocido simulado | 67 % | 67 % | 0,40 | 45 | 11 s |
+| OR-Tools + búsqueda tabú | 67 % | 60 % | 0,53 | 45 | 11 s |
+| OR-Tools: arco más barato | 47 % | 40 % | 0,73 | 45 | 1,4 s |
+| Vecino más cercano | 40 % | 33 % | 0,80 | 45 | 0,03 s |
+| Clarke-Wright (ahorros) | 0 % | 7 % | 2,27 | 45 | 0,3 s |
+| Barrido | 0 % | 0 % | 9,60 | 47 | 0 s |
+
+Todos dan planes válidos el 100 % de las veces, así que esa métrica sola no distingue (como la paradoja
+de la *accuracy*). El nuestro es el que más veces saca la flota mínima y el único que llega a 44 camiones
+con los pedidos reales; a cambio tarda más, pero sigue por debajo de los 2 minutos del RNF-1. Resultados
+completos en `data/processed/comparativa_algoritmos.csv` y gráficos en `docs/img/comparativa/`.
+
+```bash
+python -m ia_delivery.comparativa      # unos 35 minutos; con un número (p. ej. 3) solo usa esos escenarios
+```
+
 ## Estructura
 
 ```

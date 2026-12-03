@@ -9,12 +9,14 @@ Funciones principales:
     perfil_real()          -> distribuciones observadas en la BBDD (líneas/pedido, cantidades)
     generar_escenario()    -> Pedidos + LineasPedido de un escenario
     particionar()          -> reparto de escenarios en train / val / test
+    iterar_escenarios()    -> los escenarios de la partición, en orden, sin guardarlos
     generar_dataset()      -> genera todo y lo guarda en data/synthetic
     cargar_escenario()     -> dict de tablas compatible con data.build_orders()
 """
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -103,6 +105,21 @@ def particionar(
     }
 
 
+def iterar_escenarios(
+    tablas: dict[str, pd.DataFrame], cfg: GeneradorConfig = GeneradorConfig()
+) -> Iterator[tuple[str, int, dict[str, pd.DataFrame]]]:
+    """Genera la partición y sus escenarios en orden: (split, número de escenario, tablas).
+
+    Con la misma configuración y semilla salen los mismos escenarios que guarda generar_dataset.
+    """
+    perfil = perfil_real(tablas)
+    rng = np.random.default_rng(cfg.seed)
+    particion = particionar(cfg.n_escenarios, cfg.frac_train, cfg.frac_val, rng)
+    for split, indices in particion.items():
+        for idx in indices:
+            yield split, int(idx), generar_escenario(tablas, cfg, rng, perfil)
+
+
 def _ruta_escenario(out_dir: Path, split: str, idx: int) -> Path:
     return out_dir / split / f"escenario_{idx:04d}"
 
@@ -115,24 +132,19 @@ def generar_dataset(
     """Genera todos los escenarios y la partición; devuelve el manifiesto."""
     out_dir = Path(out_dir)
     tablas = load_tables(base_dir)
-    perfil = perfil_real(tablas)
-    rng = np.random.default_rng(cfg.seed)
 
     catalogo = out_dir / "catalogo"
     catalogo.mkdir(parents=True, exist_ok=True)
     for nombre in CATALOGO:
         tablas[nombre].to_csv(catalogo / f"{nombre}.csv", index=False)
 
-    particion = particionar(cfg.n_escenarios, cfg.frac_train, cfg.frac_val, rng)
     manifiesto = []
-    for split, indices in particion.items():
-        for idx in indices:
-            esc = generar_escenario(tablas, cfg, rng, perfil)
-            carpeta = _ruta_escenario(out_dir, split, int(idx))
-            carpeta.mkdir(parents=True, exist_ok=True)
-            esc["Pedidos"].to_csv(carpeta / "Pedidos.csv", index=False)
-            esc["LineasPedido"].to_csv(carpeta / "LineasPedido.csv", index=False)
-            manifiesto.append({"Escenario": int(idx), "Split": split})
+    for split, idx, esc in iterar_escenarios(tablas, cfg):
+        carpeta = _ruta_escenario(out_dir, split, idx)
+        carpeta.mkdir(parents=True, exist_ok=True)
+        esc["Pedidos"].to_csv(carpeta / "Pedidos.csv", index=False)
+        esc["LineasPedido"].to_csv(carpeta / "LineasPedido.csv", index=False)
+        manifiesto.append({"Escenario": idx, "Split": split})
 
     manifiesto = pd.DataFrame(manifiesto).sort_values("Escenario").reset_index(drop=True)
     manifiesto.to_csv(out_dir / "particion.csv", index=False)
