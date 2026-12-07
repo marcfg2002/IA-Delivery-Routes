@@ -145,6 +145,15 @@ usa el plan ya guardado en `data/gold/planes.parquet` para cada espera máxima (
 En Render hay muy poca CPU y el optimizador llega al límite de 110 s antes de quitar el último camión
 (salían 45 en vez de 44). Con cualquier otro valor se calcula en directo.
 
+**Coste por km con el gasóleo de hoy** (`combustible.py`). Por defecto el coste por km no es fijo:
+coste por km = otros costes por km + consumo × precio del gasóleo A. El precio es la mediana de todas las
+gasolineras de España, del servicio REST del Geoportal de Gasolineras (Ministerio para la Transición Ecológica,
+datos abiertos, sin registro), y se vuelve a consultar cada hora. Otros costes: 1,09 €/km, sacado del
+Observatorio de Costes del Transporte de Mercancías por Carretera (enero 2025: 1,55 €/km cargado y el 29,7 %
+combustible). Consumo: 33 L/100 km. Los dos se pueden cambiar en la barra lateral, y también se puede volver
+al coste fijo de 1,20 €/km. Si el Ministerio no responde, se usa el último precio guardado
+(`data/gold/gasoleo.json`, se actualiza con `python -m ia_delivery.combustible`) y se dice de qué día es.
+
 En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
 
 Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.

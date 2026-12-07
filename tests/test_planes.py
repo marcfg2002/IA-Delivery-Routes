@@ -40,3 +40,12 @@ def test_planes_guardados_validos_y_con_la_flota_minima(planes, espera):
     assert not plan.pedidos_sin_servir
     assert all(ruta.unidades <= CAPACIDAD_POR_DEFECTO for ruta in plan.rutas)
     assert plan.num_camiones == CAMIONES_ESPERADOS[espera]
+
+
+def test_con_coste_cambia_solo_el_coste():
+    from ia_delivery.planes import con_coste
+
+    plan = PlanRutas(rutas=(Ruta(1, (5,), (3.5,), 100.0, 1000, 2.0, 120.0),), pedidos_sin_servir=())
+    otro = con_coste(plan, 1.5)
+    assert otro.rutas[0].coste == pytest.approx(150.0)
+    assert otro.rutas[0].paradas == plan.rutas[0].paradas and otro.rutas[0].km == 100.0

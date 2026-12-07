@@ -2,11 +2,23 @@
 import re
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from ia_delivery.analisis import MetodoCorrelacion
 
 APP = Path(__file__).resolve().parents[1] / "app" / "app.py"
+
+
+@pytest.fixture(autouse=True)
+def sin_internet_para_el_gasoleo(monkeypatch):
+    """Los tests no dependen del Ministerio: se usa el precio guardado en la capa Gold."""
+    import ia_delivery.combustible as cb
+
+    def sin_red(timeout_s=None):
+        raise OSError("sin red en los tests")
+
+    monkeypatch.setattr(cb, "descargar_precio", sin_red)
 
 
 def _html(at) -> str:
@@ -134,3 +146,20 @@ def test_con_los_valores_por_defecto_usa_el_plan_guardado(monkeypatch):
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert '<div class="cifra ruta">44</div>' in _html(at)
+
+
+def test_coste_con_el_gasoleo_de_hoy_o_fijo():
+    from ia_delivery.combustible import coste_km, leer_precio_guardado
+
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    at.sidebar.button[0].click().run()
+    html = _html(at)
+    assert "último guardado" in html  # sin red: el precio de la capa Gold, diciendo de qué día es
+    con_gasoleo = int(re.search(r'<div class="cifra">([\d.]+) €</div>', html).group(1).replace(".", ""))
+    assert round(coste_km(leer_precio_guardado().eur_litro), 2) > 0
+
+    at.sidebar.radio[0].set_value("Fijo").run()
+    at.sidebar.button[0].click().run()
+    fijo = int(re.search(r'<div class="cifra">([\d.]+) €</div>', _html(at)).group(1).replace(".", ""))
+    assert fijo == 78169  # 65.141 km × 1,20 €/km, como en la documentación
+    assert con_gasoleo != fijo

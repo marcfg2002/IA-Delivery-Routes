@@ -16,6 +16,7 @@ Ejecución (desde la raíz del proyecto, con PYTHONPATH=src):
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -71,6 +72,11 @@ def tabla_a_planes(tabla: pd.DataFrame) -> dict[Clave, PlanRutas]:
         distancias = TipoDistancia[primera["Distancias"]] if primera["Distancias"] else None
         planes[clave(*k)] = PlanRutas(rutas, _numeros(primera["SinServir"], int), distancias)
     return planes
+
+
+def con_coste(plan: PlanRutas, coste_km: float) -> PlanRutas:
+    """El mismo plan con otro coste por km (las rutas no dependen del coste)."""
+    return replace(plan, rutas=tuple(replace(r, coste=r.km * coste_km) for r in plan.rutas))
 
 
 def leer_planes(gold_dir: str | Path = GOLD_DIR) -> dict[Clave, PlanRutas]:
