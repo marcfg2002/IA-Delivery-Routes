@@ -120,3 +120,17 @@ def test_sin_conexion_a_osrm_las_rutas_siguen_las_carreteras(monkeypatch):
     html = _html(at)
     assert "Las líneas son las rutas de cada camión por carretera.</span>" in html
     assert "discontinua" not in html
+
+
+def test_con_los_valores_por_defecto_usa_el_plan_guardado(monkeypatch):
+    # Como en Render: aunque calcular en directo diera otra cosa, sale el plan guardado (44)
+    import ia_delivery.optimizador as opt
+
+    def sin_calcular(*args, **kwargs):
+        raise AssertionError("con los valores por defecto no se tiene que calcular en directo")
+
+    monkeypatch.setattr(opt, "resolver", sin_calcular)
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    assert '<div class="cifra ruta">44</div>' in _html(at)

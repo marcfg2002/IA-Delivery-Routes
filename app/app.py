@@ -30,6 +30,7 @@ sys.path.insert(0, str(APP_DIR))
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
 from ia_delivery.optimizador import HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.planes import clave, leer_planes  # noqa: E402
 from ia_delivery.trazados import indice_tramos, trazado_viaje  # noqa: E402
 from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
@@ -149,9 +150,20 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     return math.ceil(unidades_totales / capacidad)
 
 
+@st.cache_resource(show_spinner=False)
+def planes_guardados() -> dict:
+    """Planes ya calculados para los valores por defecto (`python -m ia_delivery.planes`)."""
+    return leer_planes()
+
+
 @st.cache_data(show_spinner=False)
 def planificar(capacidad: int, velocidad: float, coste_km: float, espera: float) -> PlanRutas:
-    """Plan de rutas con la flota mínima. Se guarda en caché: los mismos valores no se recalculan."""
+    """Plan de rutas con la flota mínima. Con los valores por defecto se usa el plan guardado (en
+    Render, con poca CPU, calcularlo en directo a veces da un camión más); con otros, se calcula.
+    Se guarda en caché: los mismos valores no se recalculan."""
+    guardado = planes_guardados().get(clave(capacidad, velocidad, coste_km, espera))
+    if guardado is not None:
+        return guardado
     return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
                     coste_km=coste_km, espera_max_horas=espera, matriz_km=leer_matriz_carretera())
 

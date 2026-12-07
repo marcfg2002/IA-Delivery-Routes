@@ -140,6 +140,11 @@ Simulador en Streamlit. Tiene seis pestañas:
 - **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
 - **Cómo funciona**: la explicación para el usuario.
 
+Con los valores por defecto de la barra lateral (20.000 unidades, 80 km/h, 1,20 €/km) el simulador no calcula:
+usa el plan ya guardado en `data/gold/planes.parquet` para cada espera máxima (`python -m ia_delivery.planes`).
+En Render hay muy poca CPU y el optimizador llega al límite de 110 s antes de quitar el último camión
+(salían 45 en vez de 44). Con cualquier otro valor se calcula en directo.
+
 En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
 
 Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
