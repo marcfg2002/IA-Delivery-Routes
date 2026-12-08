@@ -50,10 +50,22 @@ def pedidos_gold(tablas: dict[str, pd.DataFrame], km_carretera: pd.DataFrame) ->
     """Una fila por pedido (build_orders) con su provincia y los km por carretera desde Mataró."""
     provincias = tablas["Provincias"].set_index("IdProvincia")["Nombre"]
     pedidos = build_orders(tablas)
-    return pedidos.assign(
+    resultado = pedidos.assign(
         Provincia=pedidos["IdProvincia"].map(provincias),
         CarreteraKm=pedidos["IdDestino"].map(km_carretera.loc[ORIGEN_ETIQUETA]),
     )
+    return _normalizar_fechas(resultado)
+
+
+def _normalizar_fechas(datos: pd.DataFrame) -> pd.DataFrame:
+    """Usa microsegundos para que las fechas sean estables entre Pandas y Parquet."""
+    columnas = datos.select_dtypes(include=["datetime"]).columns
+    if not len(columnas):
+        return datos
+    normalizados = datos.copy()
+    for columna in columnas:
+        normalizados[columna] = normalizados[columna].astype("datetime64[us]")
+    return normalizados
 
 
 def matriz_a_tabla(matriz: pd.DataFrame) -> pd.DataFrame:
@@ -111,10 +123,7 @@ def leer_gold(tabla: TablaGold, gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame
     ruta = Path(gold_dir) / tabla.archivo
     if not ruta.exists():
         raise FileNotFoundError(f"Falta {ruta}. Genera la capa Gold con: {COMANDO_GOLD}")
-    datos = pd.read_parquet(ruta)
-    for columna in datos.select_dtypes(include=["datetime"]).columns:
-        datos[columna] = datos[columna].astype("datetime64[ns]")
-    return datos
+    return _normalizar_fechas(pd.read_parquet(ruta))
 
 
 def leer_matriz_carretera(gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame:
