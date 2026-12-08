@@ -31,7 +31,14 @@ sys.path.insert(0, str(APP_DIR))
 
 from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
-from ia_delivery.optimizador import HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.optimizador import COSTE_KM, HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.combustible import (  # noqa: E402
+    CONSUMO_L_100KM,
+    OTROS_COSTES_KM,
+    coste_km as coste_con_gasoleo,
+    precio_gasoleo,
+)
+from ia_delivery.planes import clave, con_coste, leer_planes  # noqa: E402
 from ia_delivery.trazados import trazados  # noqa: E402
 from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
@@ -42,7 +49,7 @@ from animaciones import (  # noqa: E402
     css_mapa,
     estado_animacion,
 )
-from formato import miles, separador_miles  # noqa: E402
+from formato import decimal, miles, separador_miles  # noqa: E402
 from idiomas import CLAVE_IDIOMA, IDIOMA_POR_DEFECTO, IDIOMAS, t  # noqa: E402
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
@@ -157,11 +164,32 @@ def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     return math.ceil(unidades_totales / capacidad)
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def gasoleo_hoy():
+    """Precio actual del gasóleo o el último guardado, actualizado cada hora."""
+    return precio_gasoleo()
+
+
+@st.cache_resource(show_spinner=False)
+def planes_guardados() -> dict:
+    """Planes precalculados para los parámetros del simulador."""
+    return leer_planes()
+
+
+@st.cache_data(show_spinner=False)
+def _plan_rutas(capacidad: int, velocidad: float, espera: float) -> PlanRutas:
+    """Usa el plan precalculado si existe; en otro caso optimiza con el coste base."""
+    guardado = planes_guardados().get(clave(capacidad, velocidad, COSTE_KM, espera))
+    if guardado is not None:
+        return guardado
+    return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
+                    coste_km=COSTE_KM, espera_max_horas=espera, matriz_km=leer_matriz_carretera())
+
+
 @st.cache_data(show_spinner=False)
 def planificar(capacidad: int, velocidad: float, coste_km: float, espera: float) -> PlanRutas:
-    """Plan de rutas con la flota mínima. Se guarda en caché: los mismos valores no se recalculan."""
-    return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
-                    coste_km=coste_km, espera_max_horas=espera, matriz_km=leer_matriz_carretera())
+    """Plan de rutas con su coste actualizado; las rutas no dependen del coste por km."""
+    return con_coste(_plan_rutas(capacidad, velocidad, espera), coste_km)
 
 
 def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.DataFrame:
@@ -253,6 +281,14 @@ st.markdown(css_animaciones(separador_miles()), unsafe_allow_html=True)
 
 # --- Barra lateral: la flota ---------------------------------------------------
 with st.sidebar:
+    modo_coste = st.radio(
+        t("lateral.modo_coste"),
+        ["gasoleo_hoy", "fijo"],
+        format_func=lambda modo: t(f"lateral.{modo}"),
+        horizontal=True,
+        key="modo_coste",
+        help=t("lateral.modo_coste_ayuda"),
+    )
     st.radio(t("idioma.etiqueta"), list(IDIOMAS), key=CLAVE_IDIOMA, format_func=IDIOMAS.get,
              horizontal=True, label_visibility="collapsed")
     st.query_params["lang"] = st.session_state[CLAVE_IDIOMA]
@@ -261,8 +297,45 @@ with st.sidebar:
     capacidad = st.number_input(t("lateral.capacidad"), min_value=1000, max_value=100000,
                                 value=20000, step=1000, help=t("lateral.capacidad_ayuda"))
     velocidad = st.number_input(t("lateral.velocidad"), min_value=30, max_value=120, value=80, step=5)
-    coste_km = st.number_input(t("lateral.coste"), min_value=0.10, max_value=10.0, value=1.20,
-                               step=0.05, format="%.2f")
+    if modo_coste == "fijo":
+        coste_km = st.number_input(t("lateral.coste"), min_value=0.10, max_value=10.0, value=COSTE_KM,
+                                   step=0.05, format="%.2f")
+    else:
+        consumo = st.number_input(t("lateral.consumo"), min_value=10.0, max_value=60.0,
+                                  value=CONSUMO_L_100KM, step=1.0, format="%.0f")
+        otros = st.number_input(
+            t("lateral.otros_costes"),
+            min_value=0.0,
+            max_value=5.0,
+            value=OTROS_COSTES_KM,
+            step=0.05,
+            format="%.2f",
+            help=t("lateral.otros_costes_ayuda"),
+        )
+        try:
+            with st.spinner(t("gasoleo.consultando")):
+                gasoleo = gasoleo_hoy()
+        except FileNotFoundError:
+            gasoleo = None
+        if gasoleo is None:
+            st.warning(t("gasoleo.no_guardado"))
+            coste_km = COSTE_KM
+        else:
+            coste_km = round(coste_con_gasoleo(gasoleo.eur_litro, consumo, otros), 2)
+            dia = gasoleo.fecha.split(" ")[0]
+            origen = (t("gasoleo.hoy", fecha=dia) if gasoleo.en_directo
+                      else t("gasoleo.ultimo_guardado", fecha=dia))
+            detalle = t(
+                "gasoleo.detalle",
+                precio=decimal(gasoleo.eur_litro, 3),
+                origen=origen,
+                gasolineras=miles(gasoleo.gasolineras),
+                coste=decimal(coste_km),
+            )
+            st.markdown(
+                f'<div class="lateral-texto gasoleo">{detalle}</div>',
+                unsafe_allow_html=True,
+            )
     st.write("")
     espera = st.select_slider(
         t("lateral.espera"), options=[0, 12, 24, 48], value=0,
