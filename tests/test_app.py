@@ -158,7 +158,7 @@ def test_coste_con_el_gasoleo_de_hoy_o_fijo():
     con_gasoleo = int(re.search(r'<div class="cifra">([\d.]+) €</div>', html).group(1).replace(".", ""))
     assert round(coste_km(leer_precio_guardado().eur_litro), 2) > 0
 
-    at.sidebar.radio[0].set_value("Fijo").run()
+    at.sidebar.radio(key="modo_coste").set_value("fijo").run()
     at.sidebar.button[0].click().run()
     fijo = int(re.search(r'<div class="cifra">([\d.]+) €</div>', _html(at)).group(1).replace(".", ""))
     assert fijo == 78169  # 65.141 km × 1,20 €/km, como en la documentación
