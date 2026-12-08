@@ -9,8 +9,10 @@ Animaciones del simulador (issue #10).
 from __future__ import annotations
 
 from collections.abc import MutableMapping
+from functools import lru_cache
 from string import Template
 
+from formato import separador_miles
 from paleta import HIELO, PETROLEO, RUTA, FranjaDistancia
 
 INICIO_RUTA_S = 0.15     # el camión sale de Mataró
@@ -64,14 +66,16 @@ def grupos_de_miles(valor: int) -> list[int]:
     return [int(grupo) for grupo in f"{valor:,}".split(",")]
 
 
-def cifra_animada(valor: int) -> str:
-    """Número que cuenta desde 0. El texto real queda oculto para lectores de pantalla y tests."""
+def cifra_animada(valor: int, separador: str | None = None) -> str:
+    """Número que cuenta desde 0. El texto real queda oculto para lectores de pantalla y tests.
+    `separador` es el de los miles (por defecto, el del idioma activo)."""
+    separador = separador_miles() if separador is None else separador
     if valor < 0:
         raise ValueError(f"Solo se animan cifras positivas: {valor}")
     grupos = grupos_de_miles(valor)
     if len(grupos) > MAX_GRUPOS:
         raise ValueError(f"Cifra demasiado grande para animar: {valor}")
-    texto = f"{valor:,}".replace(",", ".")
+    texto = f"{valor:,}".replace(",", separador)
     variables = ";".join(f"--g{i}:{grupo}" for i, grupo in enumerate(grupos))
     return (f'<span class="sr">{texto}</span>'
             f'<span class="cifra g{len(grupos)}" aria-hidden="true" '
@@ -167,8 +171,8 @@ _CSS_PAGINA = Template("""
          --n0: var(--g0, 0); --n1: var(--g1, 0); --n2: var(--g2, 0);
          counter-reset: c0 var(--n0) c1 var(--n1) c2 var(--n2); }
 .cifra.g1::after { content: counter(c0); }
-.cifra.g2::after { content: counter(c0) "." counter(c1, tres-cifras); }
-.cifra.g3::after { content: counter(c0) "." counter(c1, tres-cifras) "." counter(c2, tres-cifras); }
+.cifra.g2::after { content: counter(c0) "$sep" counter(c1, tres-cifras); }
+.cifra.g3::after { content: counter(c0) "$sep" counter(c1, tres-cifras) "$sep" counter(c2, tres-cifras); }
 
 /* Cabecera */
 .cabecera > div:first-child { animation: subir .6s ease-out backwards; }
@@ -246,11 +250,19 @@ section[data-testid="stSidebar"] .stButton button:hover::after { transform: tran
 </style>
 """)
 
-CSS_ANIMACIONES = _CSS_PAGINA.substitute(
-    hielo=HIELO, ruta=RUTA, retrasos=_retrasos_paradas(), escena=_escena_3d(), giro_s=INICIO_GIRO_S,
-    inicio_s=INICIO_RUTA_S, ruta_s=DURACION_RUTA_S, cifra_s=DURACION_CIFRA_S,
-    fin_ruta_s=round(INICIO_RUTA_S + DURACION_RUTA_S, 2),
-)
+
+
+@lru_cache(maxsize=None)
+def css_animaciones(separador: str = ".") -> str:
+    """CSS de la página. `separador` es el de los miles (el del idioma activo)."""
+    return _CSS_PAGINA.substitute(
+        hielo=HIELO, ruta=RUTA, retrasos=_retrasos_paradas(), escena=_escena_3d(), giro_s=INICIO_GIRO_S,
+        inicio_s=INICIO_RUTA_S, ruta_s=DURACION_RUTA_S, cifra_s=DURACION_CIFRA_S,
+        fin_ruta_s=round(INICIO_RUTA_S + DURACION_RUTA_S, 2), sep=separador,
+    )
+
+
+CSS_ANIMACIONES = css_animaciones(".")  # versión en español, por compatibilidad
 
 _CSS_MAPA = Template("""<style>
 @keyframes brotar { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
