@@ -107,11 +107,14 @@ def guardar_gold(gold: dict[TablaGold, pd.DataFrame], gold_dir: str | Path = GOL
 
 
 def leer_gold(tabla: TablaGold, gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame:
-    """Lee una tabla Gold. Si no se ha generado, explica cómo hacerlo."""
+    """Lee una tabla Gold con precisión temporal estable. Si falta, explica cómo generarla."""
     ruta = Path(gold_dir) / tabla.archivo
     if not ruta.exists():
         raise FileNotFoundError(f"Falta {ruta}. Genera la capa Gold con: {COMANDO_GOLD}")
-    return pd.read_parquet(ruta)
+    datos = pd.read_parquet(ruta)
+    for columna in datos.select_dtypes(include=["datetime"]).columns:
+        datos[columna] = datos[columna].astype("datetime64[ns]")
+    return datos
 
 
 def leer_matriz_carretera(gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame:
