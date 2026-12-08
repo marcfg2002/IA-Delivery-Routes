@@ -4,6 +4,8 @@ from __future__ import annotations
 import math
 from enum import Enum
 
+from idiomas import t
+
 PETROLEO = "#12343B"     # texto
 RUTA = "#0E7C86"         # color principal
 HIELO = "#F3F6F7"        # fondo
@@ -21,15 +23,20 @@ CORRELACION_POSITIVA = "#0B4F58"
 class FranjaDistancia(Enum):
     """Distancia a Mataró, de cerca a lejos: del turquesa claro al petróleo."""
 
-    CERCA = (250, "#7FD1D6", "menos de 250 km")
-    MEDIA = (500, "#2FA7B0", "de 250 a 500 km")
-    LEJOS = (750, "#0E7C86", "de 500 a 750 km")
-    MUY_LEJOS = (math.inf, "#0B4F58", "más de 750 km")
+    CERCA = (250, "#7FD1D6", "franja.cerca")
+    MEDIA = (500, "#2FA7B0", "franja.media")
+    LEJOS = (750, "#0E7C86", "franja.lejos")
+    MUY_LEJOS = (math.inf, "#0B4F58", "franja.muy_lejos")
 
-    def __init__(self, limite_km: float, color: str, etiqueta: str):
+    def __init__(self, limite_km: float, color: str, clave: str):
         self.limite_km = limite_km
         self.color = color
-        self.etiqueta = etiqueta
+        self.clave = clave  # clave del texto en idiomas.py
+
+    @property
+    def etiqueta(self) -> str:
+        """Texto de la franja en el idioma activo."""
+        return t(self.clave)
 
     @classmethod
     def de(cls, km: float) -> "FranjaDistancia":
