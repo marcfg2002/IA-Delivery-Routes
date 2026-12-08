@@ -156,6 +156,12 @@ al coste fijo de 1,20 €/km. Si el Ministerio no responde, se usa el último pr
 
 En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
 
+Para probar otro escenario, abre **Probar con otros pedidos (CSV)** y sube un CSV UTF-8.
+Las columnas obligatorias son `IdPedido`, `IdDestino`, `Unidades`, `MargenJITDias`, `Latitud` y `Longitud`;
+`CaducidadMinDias` puede sustituir a `MargenJITDias`.
+`FechaListo` y `Provincia` son opcionales: sin fecha todos los pedidos están listos a la vez y, sin provincia, se muestra «—».
+El CSV solo sustituye los pedidos durante esa sesión; al volver a los pedidos reales se usa de nuevo la capa Gold.
+
 Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
 
 ```bash
