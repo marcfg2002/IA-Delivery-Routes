@@ -57,7 +57,7 @@ ES = {
     "mapa.nota_rutas": "Las líneas son las rutas de cada camión por carretera.",
     "mapa.nota_rutas_sin": "Las líneas son las rutas de cada camión por carretera; {n} sin conexión con el servidor de rutas van en línea recta discontinua.",
     "mapa.tamano": "El tamaño del punto indica las unidades del pedido.",
-
+ 
     # --- Barra lateral
     "lateral.titulo": "Tu flota",
     "lateral.texto": "Todos los camiones son iguales. Cambia los valores y el resto de la página se recalcula.",
