@@ -1,267 +1,71 @@
 # IA-Delivery-Routes
 
-**Proyecto 1 · Máster FP en Inteligencia Artificial y Big Data (Stucom)**
-Plataforma de distribución de mercancías perecederas para **IA DELIVERY SL** (Mataró).
+[![Tests y publicación](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml/badge.svg)](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-258%20%E2%9C%93-0E7C86)
+![Cobertura](https://img.shields.io/badge/cobertura-86%25-0E7C86)
+![Python](https://img.shields.io/badge/python-3.12-15353B)
+![Ruff](https://img.shields.io/badge/estilo-ruff-15353B)
+[![Simulador en Render](https://img.shields.io/badge/simulador-en%20l%C3%ADnea-0E7C86)](https://ia-delivery-routes.onrender.com)
 
-Herramienta que calcula las rutas de reparto óptimas desde Mataró a los centros
-logísticos de los clientes (España, Portugal y Andorra) y determina la **flota mínima
-de camiones propios** necesaria para servir los pedidos antes de que caduquen.
+**Proyecto 1 · Máster FP en Inteligencia Artificial y Big Data (Stucom) · Grupo P1G1**
 
-## Problema
+Herramienta para **IA DELIVERY SL** (Mataró) que calcula las rutas de reparto de sus productos perecederos y la
+**flota mínima de camiones propios** para servir todos los pedidos antes de que caduquen.
 
-- Cada pedido se entrega con **un único camión** y lo antes posible.
-- Debe llegar antes de su **fecha de caducidad**:
-  `Caducidad pedido = min(FechaPedido + 1 día + TiempoFabricación + DíasCaducidad)` de sus productos
-  (la fabricación empieza el día siguiente a recibir el pedido).
-- Si todos los productos se fabrican a la vez, **ningún pedido llega a tiempo** (todos mezclan productos de
-  15 días de fabricación con Ensalada Preparada, que caduca a los 7). Por eso planificamos la fabricación
-  *just in time*: cada producto termina el mismo día que el más lento y el pedido sale con 7 días de margen.
-- Flota homogénea: coste/km, velocidad media y capacidad (nº de productos) constantes; un conductor por viaje (ida y vuelta).
-- Objetivo: minimizar el nº de camiones y el coste/km respetando capacidad y caducidad
-  → problema de rutas de vehículos con capacidad y ventanas de tiempo (**CVRPTW**).
+**Abrir el simulador: https://ia-delivery-routes.onrender.com**
+(plan gratuito: si nadie lo ha usado en un rato, la primera visita tarda hasta un minuto en arrancar).
 
-## Datos
+![Simulador con el plan de los pedidos reales: 44 camiones, rutas por carretera](docs/img/simulador.png)
 
-Base de datos `BDIADelivery` final (MySQL) entregada en clase: `data/raw/BDIADelivery_MySQL.sql`.
-La versión inicial (SQL Server), que tenía las coordenadas mal, ya no está en el repositorio (queda en el historial de Git). Su análisis se conserva en `notebooks/obsoleta/`.
+## Arrancarlo en local
 
-| Tabla | Filas | Contenido |
-|---|---:|---|
-| Pedidos | 133 | Id, fecha, cliente, destino |
-| LineasPedido | 17.689 | 133 líneas por pedido, 1–500 unidades por línea |
-| Productos | 10.000 | Precio, tiempo de fabricación (1–15 días), caducidad (7–730 días) |
-| Destinos | 1.500 | Dirección, provincia, país, Latitud/Longitud y Coordenadas (geography) |
-| Clientes | 500 | Datos de contacto |
-| Provincias | 47 | Provincias españolas |
-
-Para trabajar sin SQL Server, el script se convierte a CSV. **El script original nunca se modifica**:
-solo se lee, y un test comprueba que sigue siendo idéntico al que nos dieron (MD5).
-
-### Instalación y ejecución
-
-Requisitos: Python 3.10 o superior. Los comandos se ejecutan desde la raíz del proyecto.
-
-**Windows (PowerShell)**
-
-```powershell
-# 1. Crear y activar el entorno virtual
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-
-# 2. Instalar dependencias
-pip install -r requirements.txt
-
-# 3. Indicar dónde está el código fuente (solo una vez por terminal)
-$env:PYTHONPATH = "src"
-
-# 4. Convertir el script SQL a CSV
-python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
-
-# 5. Preparar la capa Gold (las tablas que lee el simulador)
-python -m ia_delivery.gold
-
-# 6. Ejecutar los tests
-python -m pytest tests
-```
-
-> Si PowerShell bloquea la activación del entorno virtual, ejecuta una vez
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y vuelve a intentarlo.
-
-**Windows (CMD)**
-
-```cmd
-python -m venv venv
-venv\Scripts\activate.bat
-pip install -r requirements.txt
-set PYTHONPATH=src
-python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
-python -m ia_delivery.gold
-python -m pytest tests
-```
-
-**Linux / macOS (bash)**
+Con Python 3.12, desde la raíz del proyecto:
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+git clone https://github.com/marcfg2002/IA-Delivery-Routes.git && cd IA-Delivery-Routes
 pip install -r requirements.txt
-PYTHONPATH=src python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed
-PYTHONPATH=src python -m ia_delivery.gold
-PYTHONPATH=src python -m pytest tests
-```
-
-### ⚠️ Aviso sobre los destinos (BBDD inicial, ya sustituida)
-
-La BBDD final (MySQL) ya tiene coordenadas reales. Este aviso explica el problema que detectamos en la inicial:
-
-
-Las coordenadas de la tabla `Destinos` son **aleatorias** dentro de un rectángulo de la península:
-
-- El campo `Pais` no cuadra con la posición (67 de los 75 destinos de Portugal están en España;
-  ninguno de los 45 de Andorra está en Andorra) y algunos puntos caen en el mar.
-- `IdProvincia` sigue la misma numeración que `IdDestino`, sin relación con la posición.
-- La columna `Coordenadas` (geography) **no coincide** con `Latitud`/`Longitud` en ningún destino.
-  La guardamos descodificada en `GeoLatitud`/`GeoLongitud`.
-
-El profesor confirmó que no era la buena y nos pasó la final (`BDIADelivery_MySQL.sql`), que sí está bien.
-Más detalle en `notebooks/01_analisis_exploratorio.ipynb`.
-
-## Distancias por carretera
-
-No guardamos el mapa de carreteras de España: usamos [OSRM](https://project-osrm.org/), un motor de rutas
-libre sobre OpenStreetMap. Le pasamos Mataró y los 127 destinos y nos devuelve los km y minutos por
-carretera entre cada pareja de puntos. Se guardan en `data/processed/`:
-
-- `matriz_carretera_km.csv` (128 × 128)
-- `matriz_carretera_min.csv` (128 × 128)
-
-Se leen con `ia_delivery.carreteras.cargar_matriz_carretera()`. Para volver a descargarlas
-(hacen falta unas 9 consultas, porque el servidor público acepta 100 puntos como máximo):
-
-```bash
-PYTHONPATH=src python -m ia_delivery.carreteras
-```
-
-La matriz en línea recta (`ia_delivery.distancias.matriz_distancias`, Haversine) se queda para comparar:
-por carretera sale de media un 33 % más.
-
-## Simulador
-
-Simulador en Streamlit. Tiene seis pestañas:
-
-- **Mapa**: los pedidos sobre el mapa y, después de calcular, las rutas de cada camión siguiendo las carreteras
-  (`trazados.py`: OSRM da el camino más corto con Contraction Hierarchies, una versión acelerada de Dijkstra).
-  Los tramos se descargan una vez (`python -m ia_delivery.trazados`: Mataró con cada destino y destinos a menos
-  de 500 km) y van en la capa Gold, así que el mapa no necesita internet, también en Render. Si falta un tramo
-  se pide a OSRM en ese momento y, si no responde, va en línea recta discontinua.
-- **Rutas**: una fila por camión con su recorrido, carga, km, horas, coste y margen de caducidad.
-- **Pedidos**: la tabla con horas de ida y coste.
-- **Análisis**: el EDA, con histograma, boxplot, dispersión y matriz de correlación (Pearson, Spearman o Kendall).
-- **Calidad de datos**: % de nulos, duplicados y outliers por IQR de cada tabla.
-- **Cómo funciona**: la explicación para el usuario.
-
-Con los valores por defecto de la barra lateral (20.000 unidades, 80 km/h, 1,20 €/km) el simulador no calcula:
-usa el plan ya guardado en `data/gold/planes.parquet` para cada espera máxima (`python -m ia_delivery.planes`).
-En Render hay muy poca CPU y el optimizador llega al límite de 110 s antes de quitar el último camión
-(salían 45 en vez de 44). Con cualquier otro valor se calcula en directo.
-
-**Coste por km con el gasóleo de hoy** (`combustible.py`). Por defecto el coste por km no es fijo:
-coste por km = otros costes por km + consumo × precio del gasóleo A. El precio es la mediana de todas las
-gasolineras de España, del servicio REST del Geoportal de Gasolineras (Ministerio para la Transición Ecológica,
-datos abiertos, sin registro), y se vuelve a consultar cada hora. Otros costes: 1,09 €/km, sacado del
-Observatorio de Costes del Transporte de Mercancías por Carretera (enero 2025: 1,55 €/km cargado y el 29,7 %
-combustible). Consumo: 33 L/100 km. Los dos se pueden cambiar en la barra lateral, y también se puede volver
-al coste fijo de 1,20 €/km. Si el Ministerio no responde, se usa el último precio guardado
-(`data/gold/gasoleo.json`, se actualiza con `python -m ia_delivery.combustible`) y se dice de qué día es.
-
-En la barra lateral se fijan los parámetros de la flota. El botón **Calcular rutas** llama al optimizador con los km por carretera.
-
-Para probar otro escenario, abre **Probar con otros pedidos (CSV)** y sube un CSV UTF-8.
-Las columnas obligatorias son `IdPedido`, `IdDestino`, `Unidades`, `MargenJITDias`, `Latitud` y `Longitud`;
-`CaducidadMinDias` puede sustituir a `MargenJITDias`.
-`FechaListo` y `Provincia` son opcionales: sin fecha todos los pedidos están listos a la vez y, sin provincia, se muestra «—».
-El CSV solo sustituye los pedidos durante esa sesión; al volver a los pedidos reales se usa de nuevo la capa Gold.
-
-Siguiendo la regla de clase de que el dashboard no hace ingeniería de datos, la página solo lee la capa Gold (`data/gold/*.parquet`). Si cambian los datos o el código que la genera, vuelve a ejecutar `python -m ia_delivery.gold`; un test avisa si está desactualizada.
-
-```bash
 streamlit run app/app.py
 ```
 
-### En línea (Render)
+Los datos ya preparados (capa Gold) están en el repositorio, así que no hace falta nada más.
+Para los tests, el linter y la cobertura: `pip install -r requirements-dev.txt` y después `ruff check .` y
+`python -m pytest --cov`.
 
-**Abrir el simulador: https://ia-delivery-routes.onrender.com** (plan gratuito: si nadie lo ha usado en un rato, la
-primera visita tarda hasta un minuto en arrancar).
+## Qué hace
 
-**Tests y publicación automática** (`.github/workflows/ci.yml`, GitHub Actions):
-- En cada PR y en cada cambio en `main` se pasan todos los tests con Python 3.12.
-- Si pasan y el cambio está en `main`, se avisa a Render con la *Deploy Hook* del servicio y publica la versión nueva.
-- También se puede lanzar a mano desde la pestaña **Actions › Tests y publicación en Render › Run workflow**.
+- **Flota mínima:** busca el menor número de camiones que reparten todos los pedidos sin pasarse de capacidad y
+  sin que caduque nada; con esos camiones, los menos km. Con los 133 pedidos reales: **44 camiones** (con 43 no cabe).
+- **Distancias reales por carretera** (OSRM sobre OpenStreetMap), y en el mapa cada ruta sigue las carreteras.
+- **Varios viajes por camión** si se permite que un pedido espere en Mataró (44, 41, 41 y 24 camiones con 0, 12, 24
+  y 48 h de espera).
+- **Coste por km con el precio del gasóleo de hoy** (Geoportal de Gasolineras del Ministerio) o un coste fijo.
+- **Cualquier escenario:** además de los pedidos reales, se puede subir un CSV con otros pedidos.
+- **Español, catalán e inglés.**
+- Pestañas de **análisis** (EDA) y **calidad de datos** (nulos, duplicados y outliers).
 
-La *Deploy Hook* es una clave y va guardada como secreto **`RENDER_DEPLOY_HOOK`** en GitHub. Solo el dueño del
-repositorio puede crearla: *Settings › Secrets and variables › Actions › New repository secret*, con el valor que da Render
-en *Settings › Deploy Hook* del servicio `ia-delivery-routes`. Mientras no esté, los tests se pasan igual, pero para
-publicar hay que pulsar en Render **Manual Deploy › Deploy latest commit**.
+## Cómo funciona
 
-El simulador se publica en [Render](https://render.com) con `render.yaml`:
-- instala `requirements.txt` con Python 3.12;
-- arranca Streamlit en el puerto que da Render (`--server.port $PORT --server.address 0.0.0.0`).
-
-No necesita nada más: lee la capa Gold y las matrices por carretera que ya están en el repositorio.
-
-Para crearlo, en Render: **New › Blueprint** con este repositorio, o **New › Web Service** con la URL pública del repositorio y los mismos comandos. El plan gratuito se duerme si no se usa: la primera visita tarda un poco en arrancar.
-
-## Optimizador de rutas
-
-`src/ia_delivery/optimizador.py` calcula el plan de reparto con OR-Tools: cuántos camiones salen de
-Mataró, a qué pedidos va cada uno y en qué orden.
-
-- **Capacidad:** ningún camión lleva más unidades de las que caben.
-- **Caducidad:** cada entrega llega antes de que caduque el producto. Con 7 días de margen y 9 h de
-  conducción al día, eso son 63 h de volante como mucho desde Mataró.
-- **Flota mínima:** primero se usan los menos camiones posibles y, con esa flota, los menos km. CP-SAT
-  comprueba si la carga cabe en un camión menos y, si cabe, OR-Tools rehace las rutas.
-- **Distancias:** los km por carretera de OSRM (`carreteras.py`) si están todos los destinos; si falta
-  alguno (un escenario inventado), la línea recta para todo el plan. `plan.distancias` dice cuál se ha usado.
-
-Con los 133 pedidos reales y camiones de 20.000 unidades salen **44 camiones** (65.282 km por carretera).
-Es la flota mínima: CP-SAT demuestra que con 43 la carga no cabe.
-
-**Varios viajes por camión** (`viajes.py`): un camión que ha vuelto a Mataró puede hacer otra ruta si
-sus pedidos no esperan más de `espera_max_horas` y nada caduca. Por defecto la espera es 0 (apartado
-1.5: no dejar pedidos esperando solo para ahorrar camiones), y con los datos reales todos los pedidos
-están listos a la vez, así que cada camión hace un viaje. Si se permite esperar:
-
-| Espera máxima | Camiones | Viajes | Entrega más tardía (h reales, caduca a las 168) |
-|---|---|---|---|
-| 0 h | 44 | 44 | 54,2 |
-| 12 h | 42 | 44 | 54,2 |
-| 24 h | 42 | 44 | 54,2 |
-| 48 h | 23 | 44 | 87,8 |
-
-```bash
-python -m ia_delivery.optimizador        # 10 s por búsqueda; se puede pasar otro valor: ... optimizador 30
-python -m ia_delivery.optimizador 10 48  # 10 s por búsqueda y hasta 48 h de espera
+```
+script SQL ──► CSV (Silver) ──► capa Gold (Parquet) ──► optimizador ──► simulador web
+ data/raw       data/processed     data/gold             OR-Tools + CP-SAT   Streamlit (Render)
 ```
 
-Desde código: `resolver(pedidos, capacidad, velocidad_kmh=80, coste_km=1.20, tiempo_s=10)` devuelve un
-`PlanRutas` con `num_camiones`, `km_totales`, `coste_total`, `pedidos_sin_servir`, `distancias` y `rutas`. Cada ruta
-tiene `camion`, `paradas` (IdPedido en orden), `horas_llegada`, `km`, `unidades`, `horas` y `coste`.
+1. **Datos.** El script SQL que nos dieron se convierte a CSV sin modificarlo (un test comprueba su MD5). De ahí
+   sale la capa Gold con cada pedido y sus variables: unidades, destino, km por carretera y margen de caducidad.
+2. **Caducidad.** Leída al pie de la letra, ningún pedido llega a tiempo (los productos de 15 días de fabricación
+   caducan antes de que acabe el último). Planificamos la fabricación *just in time*: todo termina a la vez y el
+   pedido sale con 7 días de margen. Con 9 h de conducción al día, son 63 h al volante como mucho.
+3. **Optimizador** (`optimizador.py`). OR-Tools reparte los pedidos en camiones con Guided Local Search y CP-SAT
+   comprueba si la carga cabe en un camión menos; si cabe, se rehacen las rutas.
+4. **Simulador** (`app/`). Solo lee la capa Gold y la dibuja. Con los valores por defecto enseña un plan ya
+   calculado, para que en Render (con muy poca CPU) salga lo mismo que en local.
 
-## Rendimiento (Goal 6)
+## Resultados
 
-`python -m ia_delivery.rendimiento` ejecuta el optimizador con 50, 133, 250 y 500 pedidos (sacados de los
-reales con una semilla fija) y con 1, 5 y 10 s por búsqueda. Guarda la tabla en
-`docs/rendimiento/rendimiento.csv` y los gráficos en `docs/img/rendimiento/`.
+**Comparativa de 11 algoritmos** (`comparativa.py`): elegimos con 15 escenarios de validación y confirmamos con
+15 de prueba (500 pedidos cada uno) y con los pedidos reales.
 
-| Pedidos | Segundos (1 / 5 / 10 s por búsqueda) | Camiones | Mínimo por capacidad |
-|---|---|---|---|
-| 50 | 1,2 / 5,2 / 10,2 | 17 | 16 |
-| 133 | 4,4 / 16,4 / 25,0 | 44 | 41 |
-| 250 | 3,1 / 20,4 / 37,2 | 84 / 83 / 83 | 78 |
-| 500 | 6,6 / 12,1 / 22,5 | 167 | 154 |
-
-- **RNF-1 cumplido:** el caso más lento tarda 37 s, y 500 pedidos tardan 23 s como mucho.
-- **El tiempo depende de las vueltas de CP-SAT, no del número de pedidos:** con 250 pedidos CP-SAT encuentra un camión que sobra y se rehacen las rutas; con 500 se queda sin tiempo y para antes.
-- **Más tiempo de búsqueda apenas mejora el plan:** con 500 pedidos baja un 3 % los km y no quita camiones. Con 5 s se llega al mismo resultado que con 10 en casi la mitad de tiempo.
-- **Camiones entre un 6 y un 8 % por encima del mínimo por capacidad,** porque los pedidos no se pueden partir. Con 133, CP-SAT demuestra que 44 es el mínimo de verdad.
-
-## Comparativa de algoritmos de rutas
-
-¿Por qué OR-Tools + GLS + CP-SAT y no otro? Lo comparamos con 10 alternativas en el mismo problema
-(capacidad, caducidad y un viaje por camión), con `src/ia_delivery/comparativa.py`:
-
-- **Referencia:** un camión por pedido.
-- **Heurísticas clásicas** (programadas por nosotros): vecino más cercano, Clarke-Wright (ahorros) y barrido.
-- **OR-Tools, solo la primera solución:** arco más barato, ahorros e inserción en paralelo.
-- **OR-Tools + metaheurística** (10 s cada una): Guided Local Search, búsqueda tabú y recocido simulado.
-- **El nuestro:** GLS + CP-SAT para quitar camiones (lo que usa `resolver`).
-
-Elegimos con los **15 escenarios de validación** del generador y confirmamos con los **15 de prueba** (500 pedidos
-cada uno) y con los **133 pedidos reales**, para no elegir y medir con los mismos datos. Métricas (clase de métricas):
-% de planes válidos, % de acierto (saca la flota más pequeña), MAE y RMSE de camiones de más y % de km de más.
-
-| Algoritmo | Acierto validación | Acierto prueba | MAE camiones (prueba) | Reales (camiones) | Tiempo |
+| Algoritmo | Acierto validación | Acierto prueba | MAE camiones | Reales | Tiempo |
 |---|---:|---:|---:|---:|---:|
 | **OR-Tools + GLS + CP-SAT (el nuestro)** | **93 %** | **87 %** | **0,13** | **44** | 27 s |
 | OR-Tools + Guided Local Search | 67 % | 67 % | 0,40 | 45 | 11 s |
@@ -272,28 +76,93 @@ cada uno) y con los **133 pedidos reales**, para no elegir y medir con los mismo
 | Clarke-Wright (ahorros) | 0 % | 7 % | 2,27 | 45 | 0,3 s |
 | Barrido | 0 % | 0 % | 9,60 | 47 | 0 s |
 
-Todos dan planes válidos el 100 % de las veces, así que esa métrica sola no distingue (como la paradoja
-de la *accuracy*). El nuestro es el que más veces saca la flota mínima y el único que llega a 44 camiones
-con los pedidos reales; a cambio tarda más, pero sigue por debajo de los 2 minutos del RNF-1. Resultados
-completos en `data/processed/comparativa_algoritmos.csv` y gráficos en `docs/img/comparativa/`.
+*Acierto: % de escenarios en que saca la flota mínima. Todos dan planes válidos el 100 % de las veces, así que esa
+métrica sola no distingue.*
 
-```bash
-python -m ia_delivery.comparativa      # unos 35 minutos; con un número (p. ej. 3) solo usa esos escenarios
-```
+**Rendimiento** (`rendimiento.py`): el caso más lento tarda 37 s, por debajo de los 2 minutos del requisito.
+
+| Pedidos | Segundos (1 / 5 / 10 s por búsqueda) | Camiones | Mínimo por capacidad |
+|---:|---|---:|---:|
+| 50 | 1,2 / 5,2 / 10,2 | 17 | 16 |
+| 133 | 4,4 / 16,4 / 25,0 | 44 | 41 |
+| 250 | 3,1 / 20,4 / 37,2 | 83 | 78 |
+| 500 | 6,6 / 12,1 / 22,5 | 167 | 154 |
+
+Gráficos en `docs/img/comparativa/` y `docs/img/rendimiento/`; la explicación completa está en la memoria.
+
+## Calidad del código
+
+- **258 tests** unitarios, de integración y de aceptación (`tests/`), con un **86 % de cobertura**.
+- **Linter** (`ruff`) sin avisos y **docstrings** en todas las funciones (un test lo comprueba).
+- **CI** con GitHub Actions: en cada PR revisa el estilo, pasa los tests y mide la cobertura (falla si baja del
+  85 %). Si todo pasa en `main`, publica en Render.
+- **Dependencias con versión fija** (`requirements.txt` para el simulador, `requirements-dev.txt` para desarrollar).
 
 ## Estructura
 
 ```
-data/raw/          script SQL original
-data/processed/    CSV generados desde el SQL (capa Silver; data/raw es la Bronze)
-data/gold/         tablas que lee el simulador, en Parquet (capa Gold: python -m ia_delivery.gold)
-src/ia_delivery/   código del prototipo (carga, preprocesado, optimización)
-app/               interfaz Streamlit (simulador)
-notebooks/         estudio previo de la BBDD (gráficos en docs/img/eda)
-tests/             pruebas unitarias, de integración y de aceptación
-docs/              figuras y capturas para la documentación
-tools/             utilidades (capturas de código para la memoria)
+app/                  simulador (Streamlit)
+  app.py              monta la página
+  barra_lateral.py    flota, coste, espera y pedidos en CSV
+  datos.py            capa Gold, pedidos activos, gasóleo y planes
+  cabecera.py         título, tira de expedición y resumen del plan
+  mapa.py             pedidos y rutas por carretera
+  pestanas_plan.py    pestañas Mapa, Rutas, Pedidos y Cómo funciona
+  pestanas.py         pestañas Análisis y Calidad de datos
+  idiomas.py          textos en español, catalán e inglés
+src/ia_delivery/      lógica del prototipo
+  sql_loader.py       script SQL → CSV
+  data.py             variables de cada pedido (unidades, caducidad…)
+  gold.py             capa Gold
+  carreteras.py       km y minutos por carretera (OSRM)
+  trazados.py         forma de las rutas en el mapa
+  optimizador.py      rutas y flota mínima (OR-Tools + CP-SAT)
+  viajes.py           varios viajes por camión
+  planes.py           planes guardados de los valores por defecto
+  combustible.py      precio del gasóleo de hoy
+  pedidos_csv.py      pedidos subidos en CSV
+  generador.py        escenarios de prueba y partición 70/15/15
+  comparativa.py      comparativa de 11 algoritmos
+  rendimiento.py      análisis de rendimiento
+data/raw/             script SQL original (no se modifica)
+data/processed/       CSV (capa Silver), matrices por carretera y tramos
+data/gold/            lo que lee el simulador (Parquet)
+tests/                pruebas
+docs/                 diagramas, gráficos y capturas
+notebooks/            estudio previo de la base de datos
 ```
+
+## Regenerar los datos
+
+Solo hace falta si cambian los datos o el código que los prepara (un test avisa si la capa Gold está
+desactualizada). Desde la raíz, con `PYTHONPATH=src` (en PowerShell: `$env:PYTHONPATH = "src"`):
+
+```bash
+python -m ia_delivery.sql_loader data/raw/BDIADelivery_MySQL.sql data/processed   # SQL → CSV
+python -m ia_delivery.carreteras    # km y minutos por carretera (OSRM, unos minutos)
+python -m ia_delivery.trazados      # tramos para el mapa (solo los que falten)
+python -m ia_delivery.gold          # capa Gold
+python -m ia_delivery.planes        # planes de los valores por defecto
+python -m ia_delivery.combustible   # último precio del gasóleo
+python -m ia_delivery.comparativa   # comparativa de algoritmos (unos 35 minutos)
+python -m ia_delivery.rendimiento   # análisis de rendimiento
+```
+
+## Datos y limitaciones
+
+- Base de datos `BDIADelivery` final (MySQL) que nos dieron en clase: 133 pedidos, 17.689 líneas, 10.000
+  productos, 1.500 destinos. La inicial tenía las coordenadas aleatorias (el país no cuadraba con la posición);
+  el profesor nos pasó la final, que está bien. El análisis de la inicial queda en `notebooks/obsoleta/`.
+- El enunciado habla de reparto peninsular (España, Portugal y Andorra), pero los pedidos de la base de datos solo
+  van a destinos de España.
+- OSRM da los tiempos de un coche; por eso usamos la velocidad media del enunciado (constante) para las horas.
+
+## Publicación
+
+`render.yaml` describe el servicio de Render (Python 3.12, `pip install -r requirements.txt` y
+`streamlit run app/app.py`). Cada cambio en `main` que pasa el CI se publica solo, con la *Deploy Hook* guardada
+como secreto `RENDER_DEPLOY_HOOK`. También se puede lanzar a mano en **Actions › Tests y publicación en Render ›
+Run workflow**.
 
 ## Plan de trabajo
 
@@ -301,22 +170,16 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 
 | Fase | Goal | Contenido | Estado |
 |---|---|---|---|
-| 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | ✅ Repo, requisitos y diagramas (`docs/diagramas/`: arquitectura y casos de uso) |
-| | 2 | Carga de la BBDD, estudio previo y generación de escenarios | ✅ `sql_loader.py`, estudio previo y `generador.py` (100 escenarios de 500 pedidos, reparto 70/15/15) |
-| 2. Prototipo IA y algoritmia | 3 | Enrutamiento base desde Mataró (OR-Tools) | ✅ `optimizador.py` |
-| | 4 | Restricciones de capacidad y caducidad, flota mínima | ✅ Con km por carretera (OSRM), varios viajes por camión y conectado al simulador: 44 camiones, todos los pedidos a tiempo |
-| 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | ✅ 214 tests (`python -m pytest tests`) |
-| | 6 | Análisis de rendimiento | ✅ `rendimiento.py` y la comparativa de 11 algoritmos (`comparativa.py`) |
-| 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | 🟡 Memoria y manual de usuario en el Drive del grupo (P1G1); falta el vídeo |
+| 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | ✅ Diagramas en `docs/diagramas/` |
+| | 2 | Carga de la BBDD, estudio previo y escenarios | ✅ 100 escenarios de 500 pedidos, reparto 70/15/15 |
+| 2. Prototipo IA y algoritmia | 3 | Enrutamiento desde Mataró (OR-Tools) | ✅ |
+| | 4 | Capacidad, caducidad y flota mínima | ✅ 44 camiones, todos los pedidos a tiempo |
+| 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | ✅ 258 tests, 86 % de cobertura |
+| | 6 | Análisis de rendimiento | ✅ Rendimiento y comparativa de 11 algoritmos |
+| 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | 🟡 Falta el vídeo |
 
-**Forma de trabajar:** cada tarea sigue el mismo camino.
-
-1. Se abre una issue.
-2. Se crea una rama con su número (`N-titulo`).
-3. Se hacen commits pequeños.
-4. Se abre una PR a `main` con `Closes #N`.
-
-Todo va con tests (`python -m pytest tests`).
+**Forma de trabajar:** cada tarea tiene su issue, su rama (`N-titulo`), commits pequeños y una PR a `main` con
+`Closes #N`. El CI tiene que pasar antes de juntarla.
 
 ## Autores
 
