@@ -2,7 +2,8 @@
 Análisis de rendimiento del optimizador (Goal 6).
 
 Mide cuánto tarda el optimizador y qué planes da según el número de pedidos y el tiempo de
-búsqueda, y comprueba el RNF-1 (500 pedidos en menos de 2 minutos).
+búsqueda, y comprueba el RNF-1 (500 pedidos en menos de 2 minutos). Se mide hasta 5.000 pedidos, el volumen
+de los scripts de los profes.
 
 Los escenarios se sacan de los 133 pedidos reales con una semilla fija: con menos pedidos, una
 muestra; con más, se repiten pedidos (cada uno con su propio IdPedido). Cuando estén los
@@ -24,16 +25,18 @@ matplotlib.use("Agg")  # sin ventana: solo se guardan los PNG
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from ia_delivery.bbdd_grande import PEDIDOS_GRANDE  # noqa: E402
 from ia_delivery.data import ROOT  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
 from ia_delivery.optimizador import CAPACIDAD_POR_DEFECTO, resolver  # noqa: E402
 
-TAMANOS = (50, 133, 250, 500)
+TAMANOS = (50, 133, 250, 500, 1000, 2000, 5000)
 TIEMPOS_S = (1, 5, 10)
 SEMILLA = 2026
 LIMITE_RNF1_S = 120  # RNF-1: menos de 2 minutos
 
 CSV = ROOT / "docs" / "rendimiento" / "rendimiento.csv"
+CSV_BBDD_GRANDE = ROOT / "docs" / "rendimiento" / "rendimiento_bbdd_grande.csv"
 CARPETA_GRAFICOS = ROOT / "docs" / "img" / "rendimiento"
 COLUMNAS = ("Pedidos", "TiempoBusquedaS", "Segundos", "Camiones", "MinimoCapacidad", "Km", "SinServir", "CumpleRNF1")
 
@@ -57,7 +60,8 @@ def medir(pedidos: pd.DataFrame, tiempo_s: int, capacidad: int, matriz_km: pd.Da
         "MinimoCapacidad": math.ceil(pedidos["Unidades"].sum() / capacidad),
         "Km": round(plan.km_totales),
         "SinServir": len(plan.pedidos_sin_servir),
-        "CumpleRNF1": segundos < LIMITE_RNF1_S,
+        # Cumple si tarda menos de 2 minutos y no se deja pedidos (antes, con 2.000, no servía ninguno)
+        "CumpleRNF1": segundos < LIMITE_RNF1_S and not plan.pedidos_sin_servir,
     }
 
 
@@ -73,6 +77,14 @@ def analizar(
     return pd.DataFrame(filas, columns=list(COLUMNAS))
 
 
+def _eje_pedidos(eje, resultados: pd.DataFrame) -> None:
+    """Eje de pedidos en escala logarítmica, con una marca en cada tamaño medido (de 50 a 5.000)."""
+    eje.set_xscale("log")
+    tamanos = sorted(resultados["Pedidos"].unique())
+    eje.set_xticks(tamanos, [f"{n:,}".replace(",", ".") for n in tamanos])
+    eje.minorticks_off()
+
+
 def graficos(resultados: pd.DataFrame, carpeta: str | Path = CARPETA_GRAFICOS) -> list[Path]:
     """Dos gráficos: el tiempo de cálculo y los camiones frente al número de pedidos."""
     carpeta = Path(carpeta)
@@ -83,7 +95,9 @@ def graficos(resultados: pd.DataFrame, carpeta: str | Path = CARPETA_GRAFICOS) -
     for tiempo_s, grupo in resultados.groupby("TiempoBusquedaS"):
         eje.plot(grupo["Pedidos"], grupo["Segundos"], marker="o", label=f"{tiempo_s} s por búsqueda")
     eje.axhline(LIMITE_RNF1_S, color="#C0392B", linestyle="--", label="Límite del RNF-1 (2 min)")
-    eje.set(xlabel="Pedidos", ylabel="Segundos de cálculo", title="Tiempo de cálculo del optimizador")
+    eje.set(xlabel="Pedidos (escala logarítmica)", ylabel="Segundos de cálculo",
+            title="Tiempo de cálculo del optimizador")
+    _eje_pedidos(eje, resultados)
     eje.legend()
     eje.grid(alpha=0.3)
     figura.tight_layout()
@@ -96,7 +110,10 @@ def graficos(resultados: pd.DataFrame, carpeta: str | Path = CARPETA_GRAFICOS) -
     minimos = resultados.drop_duplicates("Pedidos")
     eje.plot(minimos["Pedidos"], minimos["MinimoCapacidad"], color="black", linestyle=":",
              label="Mínimo solo por capacidad")
-    eje.set(xlabel="Pedidos", ylabel="Camiones", title="Camiones del plan frente al mínimo por capacidad")
+    eje.set(xlabel="Pedidos (escala logarítmica)", ylabel="Camiones",
+            title="Camiones del plan frente al mínimo por capacidad")
+    eje.set_yscale("log")
+    _eje_pedidos(eje, resultados)
     eje.legend()
     eje.grid(alpha=0.3)
     figura.tight_layout()
@@ -111,7 +128,12 @@ def main() -> None:
     CSV.parent.mkdir(parents=True, exist_ok=True)
     resultados.to_csv(CSV, index=False)
     print(resultados.to_string(index=False))
-    for ruta in [CSV, *graficos(resultados)]:
+    # La BBDD grande (5.000 pedidos de 200 líneas, 1.500 destinos, en línea recta)
+    grande = pd.DataFrame([medir(pd.read_parquet(PEDIDOS_GRANDE), t, CAPACIDAD_POR_DEFECTO, None)
+                           for t in TIEMPOS_S], columns=list(COLUMNAS))
+    grande.to_csv(CSV_BBDD_GRANDE, index=False)
+    print(grande.to_string(index=False))
+    for ruta in [CSV, CSV_BBDD_GRANDE, *graficos(resultados)]:
         print(f"Escrito {ruta.relative_to(ROOT)}")
 
 
