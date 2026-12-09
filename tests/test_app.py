@@ -50,6 +50,75 @@ def test_boton_calcular_muestra_el_plan_de_rutas():
     assert len(at.dataframe[0].value) == camiones  # sin espera, un viaje por camión: una fila cada uno
 
 
+def test_un_csv_valido_calcula_todos_los_pedidos_reales(monkeypatch):
+    import ia_delivery.optimizador as optimizador
+    from ia_delivery.gold import TablaGold, leer_gold
+
+    columnas = [
+        "IdPedido", "IdDestino", "Unidades", "MargenJITDias", "Latitud", "Longitud",
+        "FechaListo", "Provincia",
+    ]
+    csv = leer_gold(TablaGold.PEDIDOS)[columnas].to_csv(index=False).encode("utf-8")
+    resolver_real = optimizador.resolver
+    llamadas = []
+
+    def registrar_resolucion(*args, **kwargs):
+        llamadas.append(args[0])
+        return resolver_real(*args, **kwargs)
+
+    monkeypatch.setattr(optimizador, "resolver", registrar_resolucion)
+    at = AppTest.from_file(str(APP), default_timeout=240).run()
+    at.file_uploader(key="pedidos_csv_subido").upload("pedidos.csv", csv, "text/csv").run()
+    at.sidebar.button[0].click().run()
+
+    assert not at.exception
+    assert "133/133" in _html(at)
+    assert len(llamadas) == 1
+
+
+def test_un_csv_con_columnas_ausentes_muestra_error_sin_romper():
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    at.file_uploader(key="pedidos_csv_subido").upload(
+        "pedidos.csv", b"IdPedido,Unidades\n1,10\n", "text/csv"
+    ).run()
+
+    assert not at.exception
+    assert any("Faltan columnas necesarias" in error.value for error in at.error)
+    assert '<span class="sr">133</span>' in _html(at)
+
+
+def test_un_destino_nuevo_usa_linea_recta_y_no_rompe_el_mapa(monkeypatch):
+    import ia_delivery.trazados as trazados
+
+    monkeypatch.setattr(trazados, "trazado_ruta", lambda *args, **kwargs: None)
+    csv = (
+        "IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
+        "1,999999,100,7,41.55,2.50\n"
+        "2,999999,200,7,41.56,2.60\n"
+    ).encode("utf-8")
+    at = AppTest.from_file(str(APP), default_timeout=120).run()
+    at.file_uploader(key="pedidos_csv_subido").upload("pedidos.csv", csv, "text/csv").run()
+
+    assert any("en línea recta" in aviso.value for aviso in at.info)
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    assert "2/2" in _html(at)
+    assert "km en línea recta" in _html(at)
+
+
+def test_boton_vuelve_a_los_pedidos_reales():
+    csv = (
+        "IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
+        "1,999999,100,7,41.55,2.50\n"
+    ).encode("utf-8")
+    at = AppTest.from_file(str(APP), default_timeout=60).run()
+    at.file_uploader(key="pedidos_csv_subido").upload("pedidos.csv", csv, "text/csv").run()
+    at.sidebar.button[1].click().run()
+
+    assert not at.exception
+    assert '<span class="sr">133</span>' in _html(at)
+
+
 def test_con_espera_un_camion_hace_varios_viajes():
     at = AppTest.from_file(str(APP), default_timeout=240).run()
     at.sidebar.select_slider[0].set_value(48).run()
@@ -146,6 +215,8 @@ def test_con_los_valores_por_defecto_usa_el_plan_guardado(monkeypatch):
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert '<div class="cifra ruta">44</div>' in _html(at)
+    assert '<span class="sr">133</span>' in _html(at)
+    assert not at.info
 
 
 def test_coste_con_el_gasoleo_de_hoy_o_fijo():

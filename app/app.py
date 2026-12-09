@@ -15,9 +15,11 @@ Ejecutar desde la raíz del proyecto:
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import folium
 import pandas as pd
@@ -29,9 +31,18 @@ ROOT = APP_DIR.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(APP_DIR))
 
-from ia_delivery.data import MATARO_LAT, MATARO_LON  # noqa: E402
+from ia_delivery.data import MATARO_LAT, MATARO_LON, build_orders, haversine_km  # noqa: E402
+from ia_delivery.distancias import ORIGEN_ETIQUETA  # noqa: E402
+from ia_delivery.generador import GeneradorConfig, cargar_escenario, generar_dataset  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
-from ia_delivery.optimizador import COSTE_KM, HORAS_CONDUCCION_DIA, PlanRutas, resolver  # noqa: E402
+from ia_delivery.optimizador import (  # noqa: E402
+    COSTE_KM,
+    HORAS_CONDUCCION_DIA,
+    PlanRutas,
+    TipoDistancia,
+    resolver,
+)
+from ia_delivery.pedidos_csv import convertir_csv_pedidos  # noqa: E402
 from ia_delivery.combustible import (  # noqa: E402
     CONSUMO_L_100KM,
     OTROS_COSTES_KM,
@@ -159,6 +170,55 @@ def cargar(nombre_tabla: str) -> pd.DataFrame:
     return leer_gold(TablaGold(nombre_tabla))
 
 
+@st.cache_data(show_spinner=False)
+def matriz_carretera_gold() -> pd.DataFrame:
+    """Lee la matriz vial de Gold."""
+    return leer_matriz_carretera()
+
+
+def pedidos_activos() -> pd.DataFrame:
+    """Pedidos CSV validados o, si no hay, los pedidos reales de Gold."""
+    pedidos_csv = st.session_state.get("pedidos_csv_activos")
+    if pedidos_csv is None:
+        return cargar(TablaGold.PEDIDOS.value)
+
+    pedidos = pedidos_csv.copy()
+    pedidos["DistanciaKm"] = haversine_km(
+        MATARO_LAT, MATARO_LON, pedidos["Latitud"], pedidos["Longitud"]
+    )
+    matriz = matriz_carretera_gold()
+    destinos = set(pedidos["IdDestino"])
+    destinos_matriz = set(matriz.index) & set(matriz.columns)
+    if ORIGEN_ETIQUETA in destinos_matriz and destinos <= destinos_matriz:
+        pedidos["CarreteraKm"] = pedidos["IdDestino"].map(matriz.loc[ORIGEN_ETIQUETA])
+        st.session_state["csv_usa_matriz_carretera"] = True
+    else:
+        pedidos["CarreteraKm"] = pedidos["DistanciaKm"]
+        st.session_state["csv_usa_matriz_carretera"] = False
+        st.info(
+            "Hay destinos que no están en la matriz vial de Gold; todo el plan se calculará "
+            "en línea recta (Haversine)."
+        )
+    return pedidos
+
+
+@st.cache_data(show_spinner=False)
+def csv_ejemplo_500() -> bytes:
+    """Genera un CSV de ejemplo desde un escenario de 500 pedidos del generador."""
+    with TemporaryDirectory() as carpeta:
+        configuracion = GeneradorConfig(n_pedidos=500, n_escenarios=1)
+        generar_dataset(carpeta, configuracion)
+        tablas = cargar_escenario(carpeta, "train", 1)
+        pedidos = build_orders(tablas)
+    provincias = tablas["Provincias"].set_index("IdProvincia")["Nombre"]
+    pedidos["Provincia"] = pedidos["IdProvincia"].map(provincias).fillna("—")
+    columnas = [
+        "IdPedido", "IdDestino", "Unidades", "MargenJITDias", "Latitud", "Longitud",
+        "FechaListo", "Provincia",
+    ]
+    return pedidos[columnas].to_csv(index=False).encode("utf-8")
+
+
 def cota_inferior_camiones(unidades_totales: float, capacidad: float) -> int:
     """Mínimo de viajes por capacidad, sin tener en cuenta distancias ni caducidad."""
     return math.ceil(unidades_totales / capacidad)
@@ -177,19 +237,57 @@ def planes_guardados() -> dict:
 
 
 @st.cache_data(show_spinner=False)
-def _plan_rutas(capacidad: int, velocidad: float, espera: float) -> PlanRutas:
+def _plan_rutas(
+    capacidad: int,
+    velocidad: float,
+    espera: float,
+    pedidos: pd.DataFrame,
+    usar_plan_guardado: bool,
+    usar_matriz_carretera: bool,
+) -> PlanRutas:
     """Usa el plan precalculado si existe; en otro caso optimiza con el coste base."""
-    guardado = planes_guardados().get(clave(capacidad, velocidad, COSTE_KM, espera))
+    guardado = (
+        planes_guardados().get(clave(capacidad, velocidad, COSTE_KM, espera))
+        if usar_plan_guardado else None
+    )
     if guardado is not None:
         return guardado
-    return resolver(cargar(TablaGold.PEDIDOS.value), capacidad, velocidad_kmh=velocidad,
-                    coste_km=COSTE_KM, espera_max_horas=espera, matriz_km=leer_matriz_carretera())
+    matriz = matriz_carretera_gold() if usar_matriz_carretera else None
+    return resolver(pedidos, capacidad, velocidad_kmh=velocidad, coste_km=COSTE_KM,
+                    espera_max_horas=espera, matriz_km=matriz)
 
 
 @st.cache_data(show_spinner=False)
-def planificar(capacidad: int, velocidad: float, coste_km: float, espera: float) -> PlanRutas:
+def planificar(
+    capacidad: int,
+    velocidad: float,
+    coste_km: float,
+    espera: float,
+    pedidos: pd.DataFrame,
+    usar_plan_guardado: bool,
+    usar_matriz_carretera: bool,
+) -> PlanRutas:
     """Plan de rutas con su coste actualizado; las rutas no dependen del coste por km."""
-    return con_coste(_plan_rutas(capacidad, velocidad, espera), coste_km)
+    return con_coste(
+        _plan_rutas(capacidad, velocidad, espera, pedidos, usar_plan_guardado, usar_matriz_carretera),
+        coste_km,
+    )
+
+
+def _firma_pedidos(pedidos: pd.DataFrame) -> str:
+    """Identifica los pedidos activos para invalidar planes de otra carga."""
+    huellas = pd.util.hash_pandas_object(pedidos, index=True).values.tobytes()
+    return hashlib.sha256(huellas).hexdigest()
+
+
+def volver_a_pedidos_reales() -> None:
+    """Limpia el CSV seleccionado y deja activa la capa Gold."""
+    st.session_state["pedidos_csv_subido_version"] = (
+        st.session_state.get("pedidos_csv_subido_version", 0) + 1
+    )
+    st.session_state.pop("pedidos_csv_activos", None)
+    st.session_state.pop("csv_usa_matriz_carretera", None)
+    st.session_state.pop("plan", None)
 
 
 def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.DataFrame:
@@ -263,13 +361,19 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None =
             ).add_to(mapa)
 
     u_min, u_max = pedidos["Unidades"].min(), pedidos["Unidades"].max()
+    clave_pedido = (
+        "mapa.pedido_recta"
+        if plan is not None and plan.distancias is TipoDistancia.LINEA_RECTA
+        else "mapa.pedido"
+    )
     for p in pedidos.sort_values("CarreteraKm", ascending=False).itertuples():
-        radio = 5 + 7 * (p.Unidades - u_min) / (u_max - u_min)  # tamaño según unidades
+        proporcion = 0.5 if u_max == u_min else (p.Unidades - u_min) / (u_max - u_min)
+        radio = 5 + 7 * proporcion
         franja = FranjaDistancia.de(p.CarreteraKm)
         folium.CircleMarker(
             [p.Latitud, p.Longitud], radius=radio, color="white", weight=1.5,
             fill=True, fill_color=franja.color, fill_opacity=0.9, className=clase_franja(franja),
-            tooltip=folium.Tooltip(t("mapa.pedido", id=p.IdPedido, provincia=p.Provincia,
+            tooltip=folium.Tooltip(t(clave_pedido, id=p.IdPedido, provincia=p.Provincia,
                                      unidades=miles(p.Unidades), km=f"{p.CarreteraKm:.0f}",
                                      horas=f"{p.CarreteraKm / velocidad:.1f}")),
         ).add_to(mapa)
@@ -341,13 +445,32 @@ with st.sidebar:
         t("lateral.espera"), options=[0, 12, 24, 48], value=0,
         format_func=lambda h: t("lateral.espera_formato", h=h), help=t("lateral.espera_ayuda"))
     calcular = st.button(t("lateral.calcular"), type="primary", width="stretch")
+    with st.expander("Probar con otros pedidos (CSV)", expanded=False):
+        version_csv = st.session_state.get("pedidos_csv_subido_version", 0)
+        clave_csv = "pedidos_csv_subido" if version_csv == 0 else f"pedidos_csv_subido_{version_csv}"
+        archivo_csv = st.file_uploader("Sube un CSV de pedidos", type=["csv"], key=clave_csv)
+        if archivo_csv is not None:
+            try:
+                st.session_state["pedidos_csv_activos"] = convertir_csv_pedidos(archivo_csv.getvalue())
+            except ValueError as error:
+                st.session_state.pop("pedidos_csv_activos", None)
+                st.error(str(error))
+        st.button("Volver a pedidos reales", on_click=volver_a_pedidos_reales)
+        st.download_button(
+            "Descargar CSV de ejemplo",
+            data=csv_ejemplo_500(),
+            file_name="pedidos_ejemplo_500.csv",
+            mime="text/csv",
+        )
 
 # --- Cabecera y tira de expedición --------------------------------------------
 try:
-    pedidos = cargar(TablaGold.PEDIDOS.value)
+    pedidos = pedidos_activos()
 except FileNotFoundError as error:
     st.error(t("error.datos", error=error))
     st.stop()
+csv_activo = st.session_state.get("pedidos_csv_activos") is not None
+usar_matriz_carretera = not csv_activo or st.session_state.get("csv_usa_matriz_carretera", False)
 unidades = pedidos["Unidades"].sum()
 fecha_pedidos = f"{pedidos['FechaPedido'].min():%d/%m/%Y}"
 minimo = cota_inferior_camiones(unidades, capacidad)
@@ -381,23 +504,30 @@ st.markdown(
 
 # --- Plan de rutas ---------------------------------------------------------------
 parametros = (int(capacidad), float(velocidad), float(coste_km), float(espera))
+firma_pedidos = _firma_pedidos(pedidos)
 if calcular:
     with st.spinner(t("plan.calculando")):
-        st.session_state["plan"] = (parametros, planificar(*parametros))
+        plan_calculado = planificar(
+            *parametros, pedidos, not csv_activo, usar_matriz_carretera
+        )
+        st.session_state["plan"] = (parametros, firma_pedidos, plan_calculado)
 
 plan, plan_actual = None, False
 if "plan" in st.session_state:
-    parametros_plan, plan = st.session_state["plan"]
-    plan_actual = parametros_plan == parametros
+    parametros_plan, firma_plan, plan = st.session_state["plan"]
+    plan_actual = parametros_plan == parametros and firma_plan == firma_pedidos
     sin_servir = len(plan.pedidos_sin_servir)
     estado = (t("plan.ok") if not sin_servir else t("plan.sin_servir", n=sin_servir))
     if not plan_actual:
         estado = t("plan.desactualizado")
+    etiqueta_km = (
+        t("plan.km_recta") if plan.distancias is TipoDistancia.LINEA_RECTA else t("plan.km")
+    )
     st.markdown(
         f'<div class="{"plan" if plan_actual else "plan viejo"}">'
         f'<div><div class="cifra ruta">{plan.num_camiones}</div><div class="que">{t("plan.camiones")}</div></div>'
         f'<div><div class="cifra">{plan.num_viajes}</div><div class="que">{t("plan.viajes")}</div></div>'
-        f'<div><div class="cifra">{miles(round(plan.km_totales))}</div><div class="que">{t("plan.km")}</div></div>'
+        f'<div><div class="cifra">{miles(round(plan.km_totales))}</div><div class="que">{etiqueta_km}</div></div>'
         f'<div><div class="cifra">{miles(round(plan.coste_total))} €</div><div class="que">{t("plan.coste")}</div></div>'
         f'<div><div class="cifra">{len(pedidos) - sin_servir}/{len(pedidos)}</div>'
         f'<div class="que">{t("plan.servidos")}</div></div>'

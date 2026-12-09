@@ -53,6 +53,7 @@ ES = {
     "mapa.sede": "Sede de IA DELIVERY SL (Mataró)",
     "mapa.ruta": "<b>Camión {camion}, viaje {viaje}</b><br>{pedidos} pedidos, {unidades} unidades<br>{km} km, {horas} h",
     "mapa.pedido": "<b>Pedido {id}</b>, {provincia}<br>{unidades} unidades<br>{km} km por carretera, {horas} h de ida",
+    "mapa.pedido_recta": "<b>Pedido {id}</b>, {provincia}<br>{unidades} unidades<br>{km} km en línea recta, {horas} h de ida",
     "mapa.dibujando": "Dibujando las rutas por carretera…",
     "mapa.nota_rutas": "Las líneas son las rutas de cada camión por carretera.",
     "mapa.nota_rutas_sin": "Las líneas son las rutas de cada camión por carretera; {n} sin conexión con el servidor de rutas van en línea recta discontinua.",
@@ -102,6 +103,7 @@ ES = {
     "plan.camiones": "camiones necesarios",
     "plan.viajes": "viajes",
     "plan.km": "km por carretera",
+    "plan.km_recta": "km en línea recta",
     "plan.coste": "coste total",
     "plan.servidos": "pedidos servidos",
 
@@ -261,6 +263,7 @@ CA = {
     "mapa.sede": "Seu d'IA DELIVERY SL (Mataró)",
     "mapa.ruta": "<b>Camió {camion}, viatge {viaje}</b><br>{pedidos} comandes, {unidades} unitats<br>{km} km, {horas} h",
     "mapa.pedido": "<b>Comanda {id}</b>, {provincia}<br>{unidades} unitats<br>{km} km per carretera, {horas} h d'anada",
+    "mapa.pedido_recta": "<b>Comanda {id}</b>, {provincia}<br>{unidades} unitats<br>{km} km en línia recta, {horas} h d'anada",
     "mapa.dibujando": "Dibuixant les rutes per carretera…",
     "mapa.nota_rutas": "Les línies són les rutes de cada camió per carretera.",
     "mapa.nota_rutas_sin": "Les línies són les rutes de cada camió per carretera; {n} sense connexió amb el servidor de rutes van en línia recta discontínua.",
@@ -307,6 +310,7 @@ CA = {
     "plan.camiones": "camions necessaris",
     "plan.viajes": "viatges",
     "plan.km": "km per carretera",
+    "plan.km_recta": "km en línia recta",
     "plan.coste": "cost total",
     "plan.servidos": "comandes servides",
 
@@ -455,6 +459,7 @@ EN = {
     "mapa.sede": "IA DELIVERY SL headquarters (Mataró)",
     "mapa.ruta": "<b>Truck {camion}, trip {viaje}</b><br>{pedidos} orders, {unidades} units<br>{km} km, {horas} h",
     "mapa.pedido": "<b>Order {id}</b>, {provincia}<br>{unidades} units<br>{km} km by road, {horas} h one way",
+    "mapa.pedido_recta": "<b>Order {id}</b>, {provincia}<br>{unidades} units<br>{km} straight-line km, {horas} h one way",
     "mapa.dibujando": "Drawing the routes along the roads…",
     "mapa.nota_rutas": "The lines are each truck's route along the roads.",
     "mapa.nota_rutas_sin": "The lines are each truck's route along the roads; {n} with no connection to the routing server are shown as dashed straight lines.",
@@ -501,6 +506,7 @@ EN = {
     "plan.camiones": "trucks needed",
     "plan.viajes": "trips",
     "plan.km": "km by road",
+    "plan.km_recta": "straight-line km",
     "plan.coste": "total cost",
     "plan.servidos": "orders served",
 
