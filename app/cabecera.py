@@ -4,7 +4,15 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from animaciones import RECORRIDO_HTML, cifra_animada, estado_animacion
-from datos import _firma_pedidos, cota_inferior_camiones, planificar
+from datos import (
+    FUENTE_CLASE,
+    FUENTE_CSV,
+    FUENTE_GRANDE,
+    _firma_pedidos,
+    cota_inferior_camiones,
+    fuente_pedidos,
+    planificar,
+)
 from formato import miles
 from idiomas import t
 
@@ -47,16 +55,19 @@ def cabecera(pedidos: pd.DataFrame, capacidad: int) -> None:
 
 def plan_de_rutas(flota, pedidos: pd.DataFrame) -> tuple[PlanRutas | None, bool]:
     """Calcula el plan al pulsar el botón y enseña su resumen. Devuelve el plan y si está al día."""
-    csv_activo = st.session_state.get("pedidos_csv_activos") is not None
-    usar_matriz_carretera = not csv_activo or st.session_state.get("csv_usa_matriz_carretera", False)
+    fuente = fuente_pedidos()
+    csv_activo = fuente == FUENTE_CSV
+    # La BBDD grande no tiene km por carretera para sus 1.500 destinos: va en línea recta
+    usar_matriz_carretera = fuente == FUENTE_CLASE or (
+        csv_activo and st.session_state.get("csv_usa_matriz_carretera", False))
     capacidad, velocidad, coste_km, espera, calcular = (
         flota.capacidad, flota.velocidad, flota.coste_km, flota.espera, flota.calcular)
     parametros = (int(capacidad), float(velocidad), float(coste_km), float(espera))
     firma_pedidos = _firma_pedidos(pedidos)
     if calcular:
-        with st.spinner(t("plan.calculando")):
+        with st.spinner(t("bbdd.lenta") if fuente == FUENTE_GRANDE else t("plan.calculando")):
             plan_calculado = planificar(
-                *parametros, pedidos, not csv_activo, usar_matriz_carretera
+                *parametros, pedidos, not csv_activo, usar_matriz_carretera, fuente
             )
             st.session_state["plan"] = (parametros, firma_pedidos, plan_calculado)
 

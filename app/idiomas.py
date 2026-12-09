@@ -44,6 +44,11 @@ def existe(clave: str) -> bool:
 # ============================================================================
 ES = {
     # --- Pedidos en CSV
+    "bbdd.etiqueta": "Base de datos",
+    "bbdd.profes": "La de clase (133)",
+    "bbdd.grande": "Grande (5.000)",
+    "bbdd.ayuda": "La grande es la misma base de datos con 5.000 pedidos de 200 líneas, como en los scripts de los profes. Sin km por carretera para sus 1.500 destinos, va en línea recta.",
+    "bbdd.lenta": "Con 5.000 pedidos y otros valores, el plan se calcula en directo y puede tardar un par de minutos.",
     "csv.titulo": "Probar con otros pedidos (CSV)",
     "csv.subir": "Sube un CSV de pedidos",
     "csv.volver": "Volver a los pedidos reales",
@@ -63,6 +68,7 @@ ES = {
     "mapa.pedido_recta": "<b>Pedido {id}</b>, {provincia}<br>{unidades} unidades<br>{km} km en línea recta, {horas} h de ida",
     "mapa.dibujando": "Dibujando las rutas por carretera…",
     "mapa.nota_rutas": "Las líneas son las rutas de cada camión por carretera.",
+    "mapa.nota_rutas_recta": "Las líneas son las rutas de cada camión, en línea recta discontinua: la BBDD grande no tiene km por carretera.",
     "mapa.nota_rutas_sin": "Las líneas son las rutas de cada camión por carretera; {n} sin conexión con el servidor de rutas van en línea recta discontinua.",
     "mapa.tamano": "El tamaño del punto indica las unidades del pedido.",
 
@@ -263,6 +269,11 @@ ES = {
 # ============================================================================
 CA = {
     # --- Pedidos en CSV
+    "bbdd.etiqueta": "Base de dades",
+    "bbdd.profes": "La de classe (133)",
+    "bbdd.grande": "Gran (5.000)",
+    "bbdd.ayuda": "La gran és la mateixa base de dades amb 5.000 comandes de 200 línies, com als scripts dels professors. Sense km per carretera per a les seves 1.500 destinacions, va en línia recta.",
+    "bbdd.lenta": "Amb 5.000 comandes i altres valors, el pla es calcula en directe i pot trigar un parell de minuts.",
     "csv.titulo": "Provar amb altres comandes (CSV)",
     "csv.subir": "Puja un CSV de comandes",
     "csv.volver": "Tornar a les comandes reals",
@@ -280,6 +291,7 @@ CA = {
     "mapa.pedido_recta": "<b>Comanda {id}</b>, {provincia}<br>{unidades} unitats<br>{km} km en línia recta, {horas} h d'anada",
     "mapa.dibujando": "Dibuixant les rutes per carretera…",
     "mapa.nota_rutas": "Les línies són les rutes de cada camió per carretera.",
+    "mapa.nota_rutas_recta": "Les línies són les rutes de cada camió, en línia recta discontínua: la BD gran no té km per carretera.",
     "mapa.nota_rutas_sin": "Les línies són les rutes de cada camió per carretera; {n} sense connexió amb el servidor de rutes van en línia recta discontínua.",
     "mapa.tamano": "La mida del punt indica les unitats de la comanda.",
 
@@ -466,6 +478,11 @@ CA = {
 # ============================================================================
 EN = {
     # --- Pedidos en CSV
+    "bbdd.etiqueta": "Database",
+    "bbdd.profes": "The class one (133)",
+    "bbdd.grande": "Large (5,000)",
+    "bbdd.ayuda": "The large one is the same database with 5,000 orders of 200 lines each, as in the teachers' scripts. There are no road km for its 1,500 destinations, so it uses straight lines.",
+    "bbdd.lenta": "With 5,000 orders and other values, the plan is calculated live and may take a couple of minutes.",
     "csv.titulo": "Try other orders (CSV)",
     "csv.subir": "Upload an orders CSV",
     "csv.volver": "Back to the real orders",
@@ -483,6 +500,7 @@ EN = {
     "mapa.pedido_recta": "<b>Order {id}</b>, {provincia}<br>{unidades} units<br>{km} straight-line km, {horas} h one way",
     "mapa.dibujando": "Drawing the routes along the roads…",
     "mapa.nota_rutas": "The lines are each truck's route along the roads.",
+    "mapa.nota_rutas_recta": "The lines are each truck's route as dashed straight lines: the large database has no road km.",
     "mapa.nota_rutas_sin": "The lines are each truck's route along the roads; {n} with no connection to the routing server are shown as dashed straight lines.",
     "mapa.tamano": "The size of the dot shows the units in the order.",
 

@@ -1,10 +1,10 @@
-"""Barra lateral del simulador: idioma, flota, coste, espera y pedidos en CSV."""
+"""Barra lateral del simulador: idioma, base de datos, flota, coste, espera y pedidos en CSV."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import streamlit as st
-from datos import csv_ejemplo_500, gasoleo_hoy, volver_a_pedidos_reales
+from datos import CLAVE_BBDD, FUENTE_CLASE, FUENTE_GRANDE, csv_ejemplo_500, gasoleo_hoy, volver_a_pedidos_reales
 from formato import decimal, miles
 from idiomas import CLAVE_IDIOMA, IDIOMAS, t
 
@@ -25,13 +25,15 @@ class Flota:
 
 
 def barra_lateral() -> Flota:
-    """Barra lateral: idioma, flota, coste por km, espera máxima, botón de calcular y CSV propio."""
+    """Barra lateral: idioma, base de datos, flota, coste por km, espera máxima, botón de calcular y CSV propio."""
     with st.sidebar:
         st.radio(t("idioma.etiqueta"), list(IDIOMAS), key=CLAVE_IDIOMA, format_func=IDIOMAS.get,
                  horizontal=True, label_visibility="collapsed")
         st.query_params["lang"] = st.session_state[CLAVE_IDIOMA]
         st.markdown(f'<div class="lateral-titulo">{t("lateral.titulo")}</div>'
                     f'<div class="lateral-texto">{t("lateral.texto")}</div>', unsafe_allow_html=True)
+        st.radio(t("bbdd.etiqueta"), [FUENTE_CLASE, FUENTE_GRANDE], key=CLAVE_BBDD,
+                 format_func=lambda fuente: t(f"bbdd.{fuente}"), horizontal=True, help=t("bbdd.ayuda"))
         capacidad = st.number_input(t("lateral.capacidad"), min_value=1000, max_value=100000,
                                     value=20000, step=1000, help=t("lateral.capacidad_ayuda"))
         velocidad = st.number_input(t("lateral.velocidad"), min_value=30, max_value=120, value=80, step=5)

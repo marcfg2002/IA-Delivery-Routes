@@ -1,4 +1,5 @@
-"""Datos del simulador: lectura de la capa Gold, pedidos activos (reales o CSV), gasóleo y planes."""
+"""Datos del simulador: lectura de la capa Gold, pedidos activos (BBDD de clase, BBDD grande o CSV),
+gasóleo y planes."""
 from __future__ import annotations
 
 import hashlib
@@ -10,13 +11,17 @@ import streamlit as st
 from idiomas import t
 
 from ia_delivery import optimizador
+from ia_delivery.bbdd_grande import PEDIDOS_GRANDE, PLANES_GRANDE
 from ia_delivery.combustible import precio_gasoleo
 from ia_delivery.data import MATARO_LAT, MATARO_LON, build_orders, haversine_km
 from ia_delivery.distancias import ORIGEN_ETIQUETA
 from ia_delivery.generador import GeneradorConfig, cargar_escenario, generar_dataset
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera
 from ia_delivery.optimizador import COSTE_KM, PlanRutas
-from ia_delivery.planes import clave, con_coste, leer_planes
+from ia_delivery.planes import clave, con_coste, leer_planes, tabla_a_planes
+
+FUENTE_CLASE, FUENTE_GRANDE, FUENTE_CSV = "profes", "grande", "csv"
+CLAVE_BBDD = "bbdd"  # la BBDD elegida en la barra lateral
 
 
 @st.cache_data
@@ -31,10 +36,25 @@ def matriz_carretera_gold() -> pd.DataFrame:
     return leer_matriz_carretera()
 
 
+@st.cache_data(show_spinner=False)
+def pedidos_grande() -> pd.DataFrame:
+    """Los 5.000 pedidos de la BBDD grande (`python -m ia_delivery.bbdd_grande`)."""
+    return pd.read_parquet(PEDIDOS_GRANDE)
+
+
+def fuente_pedidos() -> str:
+    """De dónde salen los pedidos: el CSV subido si hay uno; si no, la BBDD elegida."""
+    if st.session_state.get("pedidos_csv_activos") is not None:
+        return FUENTE_CSV
+    return st.session_state.get(CLAVE_BBDD, FUENTE_CLASE)
+
+
 def pedidos_activos() -> pd.DataFrame:
-    """Pedidos CSV validados o, si no hay, los pedidos reales de Gold."""
+    """Pedidos CSV validados o, si no hay, los de la BBDD elegida (la de clase o la grande)."""
     pedidos_csv = st.session_state.get("pedidos_csv_activos")
     if pedidos_csv is None:
+        if fuente_pedidos() == FUENTE_GRANDE:
+            return pedidos_grande()
         return cargar(TablaGold.PEDIDOS.value)
 
     pedidos = pedidos_csv.copy()
@@ -83,8 +103,10 @@ def gasoleo_hoy():
 
 
 @st.cache_resource(show_spinner=False)
-def planes_guardados() -> dict:
-    """Planes precalculados para los parámetros del simulador."""
+def planes_guardados(fuente: str = FUENTE_CLASE) -> dict:
+    """Planes precalculados para los parámetros del simulador, de la BBDD de clase o de la grande."""
+    if fuente == FUENTE_GRANDE:
+        return tabla_a_planes(pd.read_parquet(PLANES_GRANDE)) if PLANES_GRANDE.exists() else {}
     return leer_planes()
 
 
@@ -96,10 +118,11 @@ def _plan_rutas(
     pedidos: pd.DataFrame,
     usar_plan_guardado: bool,
     usar_matriz_carretera: bool,
+    fuente: str = FUENTE_CLASE,
 ) -> PlanRutas:
     """Usa el plan precalculado si existe; en otro caso optimiza con el coste base."""
     guardado = (
-        planes_guardados().get(clave(capacidad, velocidad, COSTE_KM, espera))
+        planes_guardados(fuente).get(clave(capacidad, velocidad, COSTE_KM, espera))
         if usar_plan_guardado else None
     )
     if guardado is not None:
@@ -118,10 +141,11 @@ def planificar(
     pedidos: pd.DataFrame,
     usar_plan_guardado: bool,
     usar_matriz_carretera: bool,
+    fuente: str = FUENTE_CLASE,
 ) -> PlanRutas:
     """Plan de rutas con su coste actualizado; las rutas no dependen del coste por km."""
     return con_coste(
-        _plan_rutas(capacidad, velocidad, espera, pedidos, usar_plan_guardado, usar_matriz_carretera),
+        _plan_rutas(capacidad, velocidad, espera, pedidos, usar_plan_guardado, usar_matriz_carretera, fuente),
         coste_km,
     )
 
