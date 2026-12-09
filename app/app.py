@@ -281,14 +281,6 @@ st.markdown(css_animaciones(separador_miles()), unsafe_allow_html=True)
 
 # --- Barra lateral: la flota ---------------------------------------------------
 with st.sidebar:
-    st.radio(t("idioma.etiqueta"), list(IDIOMAS), key=CLAVE_IDIOMA, format_func=IDIOMAS.get,
-             horizontal=True, label_visibility="collapsed")
-    st.query_params["lang"] = st.session_state[CLAVE_IDIOMA]
-    st.markdown(f'<div class="lateral-titulo">{t("lateral.titulo")}</div>'
-                f'<div class="lateral-texto">{t("lateral.texto")}</div>', unsafe_allow_html=True)
-    capacidad = st.number_input(t("lateral.capacidad"), min_value=1000, max_value=100000,
-                                value=20000, step=1000, help=t("lateral.capacidad_ayuda"))
-    velocidad = st.number_input(t("lateral.velocidad"), min_value=30, max_value=120, value=80, step=5)
     modo_coste = st.radio(
         t("lateral.modo_coste"),
         ["gasoleo_hoy", "fijo"],
@@ -297,6 +289,14 @@ with st.sidebar:
         key="modo_coste",
         help=t("lateral.modo_coste_ayuda"),
     )
+    st.radio(t("idioma.etiqueta"), list(IDIOMAS), key=CLAVE_IDIOMA, format_func=IDIOMAS.get,
+             horizontal=True, label_visibility="collapsed")
+    st.query_params["lang"] = st.session_state[CLAVE_IDIOMA]
+    st.markdown(f'<div class="lateral-titulo">{t("lateral.titulo")}</div>'
+                f'<div class="lateral-texto">{t("lateral.texto")}</div>', unsafe_allow_html=True)
+    capacidad = st.number_input(t("lateral.capacidad"), min_value=1000, max_value=100000,
+                                value=20000, step=1000, help=t("lateral.capacidad_ayuda"))
+    velocidad = st.number_input(t("lateral.velocidad"), min_value=30, max_value=120, value=80, step=5)
     if modo_coste == "fijo":
         coste_km = st.number_input(t("lateral.coste"), min_value=0.10, max_value=10.0, value=COSTE_KM,
                                    step=0.05, format="%.2f")
