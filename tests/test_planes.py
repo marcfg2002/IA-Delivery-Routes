@@ -49,3 +49,20 @@ def test_con_coste_cambia_solo_el_coste():
     otro = con_coste(plan, 1.5)
     assert otro.rutas[0].coste == pytest.approx(150.0)
     assert otro.rutas[0].paradas == plan.rutas[0].paradas and otro.rutas[0].km == 100.0
+
+
+def test_los_planes_guardados_tienen_todos_sus_tramos_por_carretera(planes):
+    """Con los valores por defecto el mapa no pide nada a OSRM (en Render no responde)."""
+    from ia_delivery.distancias import ORIGEN_ETIQUETA
+    from ia_delivery.trazados import indice_tramos
+
+    tramos = indice_tramos(leer_gold(TablaGold.TRAMOS_CARRETERA))
+    destino = leer_gold(TablaGold.PEDIDOS).set_index("IdPedido")["IdDestino"]
+    faltan = set()
+    for plan in planes.values():
+        for ruta in plan.rutas:
+            paradas = [ORIGEN_ETIQUETA, *(str(int(destino[p])) for p in ruta.paradas), ORIGEN_ETIQUETA]
+            for a, b in zip(paradas, paradas[1:], strict=False):
+                if a != b and (a, b) not in tramos and (b, a) not in tramos:
+                    faltan.add((a, b))
+    assert not faltan, f"faltan tramos: {sorted(faltan)}"
