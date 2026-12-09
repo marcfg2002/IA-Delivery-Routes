@@ -19,11 +19,15 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import urllib.request
 from collections.abc import Sequence
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # pandas solo se carga al usar los tramos guardados
+    import pandas as pd
 
 OSRM_RUTA_URL = "https://router.project-osrm.org/route/v1/driving/"
 HILOS = 4            # consultas a la vez: el servidor público de OSRM es compartido
@@ -98,7 +102,7 @@ def trazados(viajes: Sequence[Sequence[Punto]], hilos: int = HILOS) -> list[list
 
 # --- Tramos guardados ---------------------------------------------------------------------------
 
-def tramos_a_descargar(km: "pd.DataFrame", max_km: float = TRAMOS_MAX_KM) -> list[tuple[Etiqueta, Etiqueta]]:
+def tramos_a_descargar(km: pd.DataFrame, max_km: float = TRAMOS_MAX_KM) -> list[tuple[Etiqueta, Etiqueta]]:
     """Parejas (sin orden) a guardar: Mataró con cada destino y destinos a menos de max_km."""
     etiquetas = list(km.index)
     origen, destinos = etiquetas[0], etiquetas[1:]
@@ -111,7 +115,7 @@ def tramos_a_descargar(km: "pd.DataFrame", max_km: float = TRAMOS_MAX_KM) -> lis
 
 
 def descargar_tramos(posiciones: dict[Etiqueta, Punto], parejas, hilos: int = 3,
-                     pausa_s: float = 0.2) -> "pd.DataFrame":
+                     pausa_s: float = 0.2) -> pd.DataFrame:
     """Geometría de cada pareja (a -> b). Las que fallan se quedan sin geometría (vacío)."""
     import pandas as pd
 
@@ -125,10 +129,10 @@ def descargar_tramos(posiciones: dict[Etiqueta, Punto], parejas, hilos: int = 3,
         return pd.DataFrame(list(ejecutor.map(una, parejas)))
 
 
-def indice_tramos(tabla: "pd.DataFrame") -> dict[tuple[str, str], str]:
+def indice_tramos(tabla: pd.DataFrame) -> dict[tuple[str, str], str]:
     """{(desde, hasta): geometría} con las etiquetas como texto, solo las que tienen geometría."""
     tabla = tabla[tabla["Geometria"].fillna("") != ""]
-    return {(str(a), str(b)): g for a, b, g in zip(tabla["Desde"], tabla["Hasta"], tabla["Geometria"])}
+    return {(str(a), str(b)): g for a, b, g in zip(tabla["Desde"], tabla["Hasta"], tabla["Geometria"], strict=False)}
 
 
 def trazado_viaje(etiquetas: Sequence[Etiqueta], paradas: Sequence[Punto],
@@ -141,7 +145,8 @@ def trazado_viaje(etiquetas: Sequence[Etiqueta], paradas: Sequence[Punto],
     """
     puntos: list[Punto] = [paradas[0]]
     rectos = 0
-    for (a, b), (pa, pb) in zip(zip(etiquetas, etiquetas[1:]), zip(paradas, paradas[1:])):
+    pares = zip(zip(etiquetas, etiquetas[1:], strict=False), zip(paradas, paradas[1:], strict=False), strict=True)
+    for (a, b), (pa, pb) in pares:
         if str(a) == str(b):
             continue
         geometria = tramos.get((str(a), str(b)))
@@ -159,12 +164,14 @@ def trazado_viaje(etiquetas: Sequence[Etiqueta], paradas: Sequence[Punto],
 def main() -> None:
     import pandas as pd
 
-    from ia_delivery.carreteras import cargar_matriz_carretera, puntos as puntos_matriz
+    from ia_delivery.carreteras import cargar_matriz_carretera
+    from ia_delivery.carreteras import puntos as puntos_matriz
     from ia_delivery.data import build_orders, load_tables
 
     km, _ = cargar_matriz_carretera()
     pts = puntos_matriz(build_orders(load_tables()))
-    posiciones = {e: (float(la), float(lo)) for e, la, lo in zip(pts["IdDestino"], pts["Latitud"], pts["Longitud"])}
+    posiciones = {e: (float(la), float(lo))
+                  for e, la, lo in zip(pts["IdDestino"], pts["Latitud"], pts["Longitud"], strict=True)}
     previos = (pd.read_csv(CSV_TRAMOS, dtype=str, keep_default_na=False) if CSV_TRAMOS.exists()
                else pd.DataFrame(columns=["Desde", "Hasta", "Geometria"]))
     ya = set(indice_tramos(previos))
@@ -175,7 +182,8 @@ def main() -> None:
     fallidos = tabla[tabla["Geometria"] == ""]
     if len(fallidos):  # segundo intento, más despacio
         print(f"Reintentando {len(fallidos)}...", flush=True)
-        otra = descargar_tramos(posiciones, list(zip(fallidos["Desde"].map(_etiqueta), fallidos["Hasta"].map(_etiqueta))),
+        parejas = list(zip(fallidos["Desde"].map(_etiqueta), fallidos["Hasta"].map(_etiqueta), strict=True))
+        otra = descargar_tramos(posiciones, parejas,
                                 hilos=1, pausa_s=1.0)
         tabla = pd.concat([tabla[tabla["Geometria"] != ""], otra], ignore_index=True)
     tabla.to_csv(CSV_TRAMOS, index=False)

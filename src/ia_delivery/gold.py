@@ -21,11 +21,11 @@ from pathlib import Path
 import pandas as pd
 
 from ia_delivery.analisis import correlaciones
-from ia_delivery.carreteras import cargar_matriz_carretera
-from ia_delivery.trazados import CSV_TRAMOS
 from ia_delivery.calidad import detalle_outliers, resumen_calidad
+from ia_delivery.carreteras import cargar_matriz_carretera
 from ia_delivery.data import PROCESSED_DIR, ROOT, build_orders, load_tables
 from ia_delivery.distancias import ORIGEN_ETIQUETA
+from ia_delivery.trazados import CSV_TRAMOS
 
 GOLD_DIR = ROOT / "data" / "gold"
 COMANDO_GOLD = "python -m ia_delivery.gold"

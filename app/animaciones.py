@@ -9,7 +9,7 @@ Animaciones del simulador (issue #10).
 from __future__ import annotations
 
 from collections.abc import MutableMapping
-from functools import lru_cache
+from functools import cache
 from string import Template
 
 from formato import separador_miles
@@ -154,7 +154,8 @@ _CSS_PAGINA = Template("""
 @keyframes contar { from { --n0: 0; --n1: 0; --n2: 0; } }
 @keyframes contar-bis { from { --n0: 0; --n1: 0; --n2: 0; } }
 @keyframes brotar { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
-@keyframes brotar-rombo { from { opacity: 0; transform: rotate(45deg) scale(0); } to { opacity: 1; transform: rotate(45deg) scale(.8); } }
+@keyframes brotar-rombo { from { opacity: 0; transform: rotate(45deg) scale(0); }
+                          to { opacity: 1; transform: rotate(45deg) scale(.8); } }
 @keyframes latido { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes latido-bis { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes onda { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
@@ -199,7 +200,8 @@ $escena
 
 .tira.intro .parada .punto { animation: brotar .45s cubic-bezier(.34, 1.56, .64, 1) backwards; }
 .tira.intro .parada.origen .punto { animation-name: brotar-rombo; }
-.tira.intro .parada .valor, .tira.intro .parada .que, .tira.intro .parada .nota { animation: subir .45s ease-out backwards; }
+.tira.intro .parada .valor, .tira.intro .parada .que,
+.tira.intro .parada .nota { animation: subir .45s ease-out backwards; }
 .tira.intro .parada .cifra { animation: contar ${cifra_s}s cubic-bezier(.2, .7, .2, 1) backwards; }
 $retrasos
 
@@ -226,7 +228,8 @@ $retrasos
 [data-testid="stAlert"] { animation: subir .35s ease-out backwards; }
 
 /* Botón «Calcular rutas»: se eleva y le cruza un brillo */
-section[data-testid="stSidebar"] .stButton button { position: relative; overflow: hidden; transition: transform .15s ease; }
+section[data-testid="stSidebar"] .stButton button {
+    position: relative; overflow: hidden; transition: transform .15s ease; }
 section[data-testid="stSidebar"] .stButton button:hover { transform: translateY(-1px); }
 section[data-testid="stSidebar"] .stButton button:active { transform: translateY(0) scale(.98); }
 section[data-testid="stSidebar"] .stButton button::after {
@@ -252,7 +255,7 @@ section[data-testid="stSidebar"] .stButton button:hover::after { transform: tran
 
 
 
-@lru_cache(maxsize=None)
+@cache
 def css_animaciones(separador: str = ".") -> str:
     """CSS de la página. `separador` es el de los miles (el del idioma activo)."""
     return _CSS_PAGINA.substitute(

@@ -19,7 +19,8 @@ class MetodoCorrelacion(Enum):
     """Coeficientes de correlación: clave de pandas, nombre y cuándo usarlo."""
 
     PEARSON = ("pearson", "Pearson", "Relación lineal entre variables continuas. Sensible a outliers.")
-    SPEARMAN = ("spearman", "Spearman", "Relación monótona (no tiene por qué ser lineal), basada en rangos. Robusto a outliers.")
+    SPEARMAN = ("spearman", "Spearman",
+                "Relación monótona (no tiene por qué ser lineal), basada en rangos. Robusto a outliers.")
     KENDALL = ("kendall", "Kendall", "Basado en pares concordantes. Simple, robusto y útil con pocos datos.")
 
     def __init__(self, clave: str, etiqueta: str, descripcion: str):
@@ -28,7 +29,7 @@ class MetodoCorrelacion(Enum):
         self.descripcion = descripcion
 
     @classmethod
-    def desde_clave(cls, clave: str) -> "MetodoCorrelacion":
+    def desde_clave(cls, clave: str) -> MetodoCorrelacion:
         for metodo in cls:
             if metodo.clave == clave:
                 return metodo

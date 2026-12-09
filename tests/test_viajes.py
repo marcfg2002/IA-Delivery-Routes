@@ -69,6 +69,7 @@ def test_un_mismo_camion_nunca_tiene_dos_viajes_a_la_vez():
     asignaciones = asignar_viajes(viajes, TIEMPO_TEST_S)
 
     for camion in {a.camion for a in asignaciones}:
-        tramos = sorted((a.salida_h, a.salida_h + v.duracion_h) for a, v in zip(asignaciones, viajes) if a.camion == camion)
-        assert all(fin <= inicio for (_, fin), (inicio, _) in zip(tramos, tramos[1:]))
-    assert all(v.listo_h <= a.salida_h <= v.ultima_salida_h for a, v in zip(asignaciones, viajes))
+        tramos = sorted((a.salida_h, a.salida_h + v.duracion_h)
+                        for a, v in zip(asignaciones, viajes, strict=True) if a.camion == camion)
+        assert all(fin <= inicio for (_, fin), (inicio, _) in zip(tramos, tramos[1:], strict=False))
+    assert all(v.listo_h <= a.salida_h <= v.ultima_salida_h for a, v in zip(asignaciones, viajes, strict=False))

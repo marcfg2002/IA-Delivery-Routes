@@ -48,8 +48,17 @@ from ia_delivery.data import MATARO_LAT, MATARO_LON, ROOT, build_orders, load_ta
 from ia_delivery.generador import iterar_escenarios  # noqa: E402
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
 from ia_delivery.optimizador import (  # noqa: E402
-    CAPACIDAD_POR_DEFECTO, COSTE_KM, HORAS_CONDUCCION_DIA, INDICE_DEPOSITO, METROS_POR_KM,
-    SEGUNDOS_POR_HORA, VELOCIDAD_KMH, _crear_modelo, _leer_recorridos, _matriz_km, _planificar,
+    CAPACIDAD_POR_DEFECTO,
+    COSTE_KM,
+    HORAS_CONDUCCION_DIA,
+    INDICE_DEPOSITO,
+    METROS_POR_KM,
+    SEGUNDOS_POR_HORA,
+    VELOCIDAD_KMH,
+    _crear_modelo,
+    _leer_recorridos,
+    _matriz_km,
+    _planificar,
     _Problema,
 )
 
@@ -229,7 +238,7 @@ def evaluar(problema: _Problema, km: np.ndarray, recorridos: Recorridos) -> dict
     visitados = sorted(n for r in recorridos for n in r)
     valido = visitados == list(range(1, problema.num_pedidos + 1)) and all(_cabe(problema, r) for r in recorridos)
     total_km = sum(km[a, b] for r in recorridos
-                   for a, b in zip([INDICE_DEPOSITO, *r], [*r, INDICE_DEPOSITO]))
+                   for a, b in zip([INDICE_DEPOSITO, *r], [*r, INDICE_DEPOSITO], strict=False))
     return {"Camiones": len(recorridos), "Km": round(float(total_km)),
             "Coste": round(float(total_km) * COSTE_KM), "Valido": valido}
 
@@ -275,7 +284,8 @@ def ejecutar(por_split: int | None = None, tiempo_s: int = TIEMPO_S) -> pd.DataF
                                                               Pedidos=len(pedidos))
         partes.append(r)
         pd.concat(partes).to_csv(CSV_RESULTADOS, index=False)
-        print(f"{split} {idx}: " + ", ".join(f"{c}={n}" for c, n in zip(r["Clave"], r["Camiones"])), flush=True)
+        camiones = ", ".join(f"{c}={n}" for c, n in zip(r["Clave"], r["Camiones"], strict=True))
+        print(f"{split} {idx}: {camiones}", flush=True)
     return pd.concat(partes, ignore_index=True)
 
 
@@ -348,9 +358,12 @@ def graficos(resultados: pd.DataFrame, carpeta: Path = CARPETA) -> list[Path]:
     ax.set_xlim(minimo - 8, orden["Camiones"].max() + 6)
     ax.set_xlabel("Camiones de media (15 escenarios de validación, 500 pedidos)")
     ax.set_title("Cuántos camiones necesita cada algoritmo")
-    ax.grid(axis="x", color="#e6e5e1"); ax.set_axisbelow(True)
+    ax.grid(axis="x", color="#e6e5e1")
+    ax.set_axisbelow(True)
     rutas.append(carpeta / "comp_01_camiones.png")
-    fig.tight_layout(); fig.savefig(rutas[-1], bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(rutas[-1], bbox_inches="tight")
+    plt.close(fig)
 
     # 2. % de acierto (saca la flota más pequeña) en validación y en prueba
     fig, ax = plt.subplots(figsize=(8.5, 4.6))
@@ -359,7 +372,7 @@ def graficos(resultados: pd.DataFrame, carpeta: Path = CARPETA) -> list[Path]:
     y = np.arange(len(orden))
     ax.barh(y + 0.19, orden["AciertoPct"], height=0.36, color="#2a78d6", label="Validación (para elegir)")
     ax.barh(y - 0.19, prueba, height=0.36, color="#0E7C86", label="Prueba (para confirmar)")
-    for yy, v, t in zip(y, orden["AciertoPct"], prueba):
+    for yy, v, t in zip(y, orden["AciertoPct"], prueba, strict=False):
         ax.text(v + 1, yy + 0.19, f"{v:.0f} %", va="center", fontsize=8)
         ax.text(t + 1, yy - 0.19, f"{t:.0f} %", va="center", fontsize=8)
     ax.set_yticks(y, orden["Algoritmo"])
@@ -367,9 +380,12 @@ def graficos(resultados: pd.DataFrame, carpeta: Path = CARPETA) -> list[Path]:
     ax.set_xlabel("% de escenarios en los que saca la flota más pequeña")
     ax.set_title("Acierto de cada algoritmo")
     ax.legend(fontsize=8.5, frameon=False, loc="lower right")
-    ax.grid(axis="x", color="#e6e5e1"); ax.set_axisbelow(True)
+    ax.grid(axis="x", color="#e6e5e1")
+    ax.set_axisbelow(True)
     rutas.append(carpeta / "comp_02_acierto.png")
-    fig.tight_layout(); fig.savefig(rutas[-1], bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(rutas[-1], bbox_inches="tight")
+    plt.close(fig)
 
     # 3. Calidad frente a tiempo, una etiqueta por grupo para que no se pisen
     fig, ax = plt.subplots(figsize=(8.5, 4.6))
@@ -392,9 +408,12 @@ def graficos(resultados: pd.DataFrame, carpeta: Path = CARPETA) -> list[Path]:
     ax.set_ylabel("Camiones de media")
     ax.set_title("Calidad frente a tiempo de cálculo (validación)")
     ax.legend(fontsize=8, frameon=False, loc="upper right")
-    ax.grid(color="#e6e5e1"); ax.set_axisbelow(True)
+    ax.grid(color="#e6e5e1")
+    ax.set_axisbelow(True)
     rutas.append(carpeta / "comp_03_tiempo.png")
-    fig.tight_layout(); fig.savefig(rutas[-1], bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(rutas[-1], bbox_inches="tight")
+    plt.close(fig)
     return rutas
 
 

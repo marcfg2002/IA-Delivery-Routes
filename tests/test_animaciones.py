@@ -12,9 +12,9 @@ from animaciones import (  # noqa: E402
     CSS_ANIMACIONES,
     DURACION_APARECER_S,
     DURACION_CIFRA_S,
+    DURACION_RUTA_S,
     FIN_ENTRADA_S,
     INICIO_GIRO_S,
-    DURACION_RUTA_S,
     INICIO_RUTA_S,
     NUM_PARADAS,
     cifra_animada,
@@ -101,7 +101,7 @@ def test_dos_cambios_seguidos_alternan_la_clase_para_reiniciar_la_animacion():
 
 
 def test_cada_clase_de_cambio_usa_animaciones_distintas():
-    for clase, contar in zip(CLASES_CAMBIO, ("contar", "contar-bis")):
+    for clase, contar in zip(CLASES_CAMBIO, ("contar", "contar-bis"), strict=False):
         assert f".parada.final.{clase} .cifra {{ animation: {contar} " in CSS_ANIMACIONES
 
 

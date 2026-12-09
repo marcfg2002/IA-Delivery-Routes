@@ -1,5 +1,4 @@
 """Precio del gasóleo a tiempo real y coste por km (combustible.py). Sin red: respuestas simuladas."""
-import json
 
 import pytest
 
