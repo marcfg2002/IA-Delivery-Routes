@@ -9,7 +9,8 @@ Soporta los dos formatos que nos han dado los profesores:
 - **SQL Server** (BBDD inicial, ya retirada del repositorio): sentencias
   `INSERT [dbo].[Tabla] (...) VALUES (...)` con la columna geography en binario.
 
-El formato se detecta solo. Para no depender de tener MySQL o SQL Server
+El formato se detecta solo, y el script puede venir comprimido (`.sql.gz`, como la BBDD
+grande de `bbdd_grande.py`). Para no depender de tener MySQL o SQL Server
 instalados, se parsean directamente los INSERT y se genera un CSV por tabla en
 `data/processed/`. El script original solo se lee: nunca se modifica.
 
@@ -18,6 +19,7 @@ Uso:
 """
 from __future__ import annotations
 
+import gzip
 import re
 import struct
 import sys
@@ -26,6 +28,12 @@ from pathlib import Path
 import pandas as pd
 
 DEFAULT_SQL = "data/raw/BDIADelivery_MySQL.sql"
+
+
+def _abrir(path: str | Path, errors: str = "strict"):
+    """Abre el script como texto, también si viene comprimido con gzip (.gz)."""
+    abrir = gzip.open if str(path).endswith(".gz") else open
+    return abrir(path, "rt", encoding="utf-8", errors=errors)
 
 # --- SQL Server ------------------------------------------------------------
 # INSERT [dbo].[Tabla] ([Col1], [Col2]) VALUES (v1, v2)
@@ -139,7 +147,7 @@ def decode_mysql_point(value: str | None) -> tuple[float, float] | tuple[None, N
 def _read_mssql(path: Path) -> dict[str, list[dict]]:
     """Filas de cada tabla de un script SQL Server (un INSERT por línea)."""
     rows: dict[str, list[dict]] = {}
-    with open(path, encoding="utf-8", errors="replace") as fh:
+    with _abrir(path, errors="replace") as fh:
         for line in fh:
             m = MSSQL_INSERT_RE.match(line.strip())
             if not m:
@@ -154,7 +162,7 @@ def _read_mysql(path: Path) -> dict[str, list[dict]]:
     """Filas de cada tabla de un script MySQL (INSERT con varias filas)."""
     rows: dict[str, list[dict]] = {}
     table, cols = None, None
-    with open(path, encoding="utf-8") as fh:
+    with _abrir(path) as fh:
         for line in fh:
             line = line.strip()
             m = MYSQL_INSERT_RE.match(line)
@@ -177,7 +185,7 @@ def _read_mysql(path: Path) -> dict[str, list[dict]]:
 
 def detect_format(path: str | Path) -> str:
     """'mysql' o 'mssql' según cómo están escritos los INSERT."""
-    with open(path, encoding="utf-8", errors="replace") as fh:
+    with _abrir(path, errors="replace") as fh:
         for line in fh:
             if line.startswith("INSERT [dbo]."):
                 return "mssql"
