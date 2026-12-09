@@ -33,10 +33,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Revisar el estilo del código (ruff)
         run: ruff check .
-      - name: Pasar los tests
-        run: python -m pytest tests -q
-        env:
-          PYTHONPATH: src
+      - name: Pasar los tests y medir la cobertura (falla si baja del 85 %)
+        run: python -m pytest -q --cov --cov-report=term
 
   publicar:
     needs: tests

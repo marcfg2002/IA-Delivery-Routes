@@ -56,3 +56,14 @@ select = ["E", "F", "W", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # Textos de la interfaz en tres idiomas: una frase por línea, aunque sea larga
 "app/idiomas.py" = ["E501"]
+
+[tool.coverage.run]
+source = ["src/ia_delivery", "app"]
+# Scripts que solo se ejecutan a mano (descargas y gráficos): se prueban sus funciones, no el main
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = false
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
