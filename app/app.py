@@ -50,7 +50,7 @@ from ia_delivery.combustible import (  # noqa: E402
     precio_gasoleo,
 )
 from ia_delivery.planes import clave, con_coste, leer_planes  # noqa: E402
-from ia_delivery.trazados import trazados  # noqa: E402
+from ia_delivery.trazados import indice_tramos, trazado_viaje  # noqa: E402
 from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
     RECORRIDO_HTML,
@@ -327,18 +327,30 @@ def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.Da
     return pd.DataFrame(filas)
 
 
+@st.cache_resource(show_spinner=False)
+def tramos_guardados() -> dict:
+    """Tramos por carretera de la capa Gold: {(desde, hasta): geometría}."""
+    return indice_tramos(cargar(TablaGold.TRAMOS_CARRETERA.value))
+
+
 @st.cache_data(show_spinner=False)
-def trazados_viajes(viajes: tuple[tuple[tuple[float, float], ...], ...]) -> list:
-    """Trazado por carretera de cada viaje (OSRM). En caché: el mismo plan no se vuelve a pedir."""
-    return trazados(viajes)
+def trazados_viajes(etiquetas: tuple, viajes: tuple) -> list:
+    """Trazado por carretera de cada viaje, juntando los tramos guardados (y pidiendo a OSRM solo
+    los que falten). Así en Render, donde OSRM no responde, las rutas también van por carretera.
+    En caché: el mismo plan no se vuelve a montar."""
+    tramos = tramos_guardados()
+    return [trazado_viaje(e, v, tramos) for e, v in zip(etiquetas, viajes, strict=True)]
 
 
-def viajes_del_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> tuple:
-    """Paradas (lat, lon) de cada viaje: Mataró, los pedidos en orden y vuelta a Mataró."""
-    posicion = pedidos.set_index("IdPedido")[["Latitud", "Longitud"]]
+def viajes_del_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> tuple[tuple, tuple]:
+    """De cada viaje: las etiquetas (Mataró, IdDestino de cada parada, Mataró) y sus (lat, lon)."""
+    por_id = pedidos.set_index("IdPedido")
     sede = (MATARO_LAT, MATARO_LON)
-    return tuple((sede, *(tuple(map(float, posicion.loc[p])) for p in ruta.paradas), sede)
-                 for ruta in plan.rutas)
+    etiquetas = tuple((ORIGEN_ETIQUETA, *(int(por_id.at[p, "IdDestino"]) for p in ruta.paradas), ORIGEN_ETIQUETA)
+                      for ruta in plan.rutas)
+    viajes = tuple((sede, *((float(por_id.at[p, "Latitud"]), float(por_id.at[p, "Longitud"]))
+                            for p in ruta.paradas), sede) for ruta in plan.rutas)
+    return etiquetas, viajes
 
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None,
@@ -363,14 +375,15 @@ def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None =
         ),
     ).add_to(mapa)
 
-    # Las rutas van debajo de los puntos y siguen las carreteras (OSRM). Si no hay trazado
-    # de un viaje (OSRM no responde), se dibuja en línea recta y discontinua entre paradas.
+    # Las rutas van debajo de los puntos y siguen las carreteras (tramos de OSRM guardados).
+    # Un viaje con algún tramo en línea recta (sin trazado) se dibuja discontinuo.
     if plan is not None:
-        formas = formas or [None] * len(plan.rutas)
-        for ruta, paradas, forma in zip(plan.rutas, viajes_del_plan(plan, pedidos), formas):
+        _, viajes = viajes_del_plan(plan, pedidos)
+        formas = formas or [(list(v), len(v) - 1) for v in viajes]
+        for ruta, (forma, rectos) in zip(plan.rutas, formas, strict=True):
             folium.PolyLine(
-                forma or list(paradas), color=RUTA, weight=2.5, opacity=0.6,
-                dash_array=None if forma else "6 6",
+                forma, color=RUTA, weight=2.5, opacity=0.6,
+                dash_array="6 6" if rectos else None,
                 tooltip=t("mapa.ruta", camion=ruta.camion, viaje=ruta.viaje, pedidos=len(ruta.paradas),
                           unidades=miles(ruta.unidades), km=f"{ruta.km:.0f}", horas=f"{ruta.horas:.1f}"),
             ).add_to(mapa)
@@ -561,8 +574,8 @@ with tab_mapa:
     nota_rutas = ""
     if plan_actual:
         with st.spinner(t("mapa.dibujando")):
-            formas = trazados_viajes(viajes_del_plan(plan, pedidos))
-        sin_trazado = sum(f is None for f in formas)
+            formas = trazados_viajes(*viajes_del_plan(plan, pedidos))
+        sin_trazado = sum(rectos > 0 for _, rectos in formas)
         nota_rutas = (f'<span>{t("mapa.nota_rutas")}</span>' if not sin_trazado else
                       f'<span>{t("mapa.nota_rutas_sin", n=sin_trazado)}</span>')
     st.markdown(f'<div class="leyenda">{leyenda}<span>{t("mapa.tamano")}'
