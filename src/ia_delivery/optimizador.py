@@ -21,6 +21,12 @@ Cómo se busca:
      puede quitar ningún camión. Con los pedidos reales, el paso 1 da 45 camiones y este, 44:
      CP-SAT demuestra que con 43 la carga no cabe, así que 44 es la flota mínima.
 
+Muchos pedidos (más de `TAMANO_GRUPO`): OR-Tools empieza con un camión por pedido y el modelo crece
+con el cuadrado de los pedidos (con 2.000 pedidos, solo montarlo tardaba 86 s y no daba tiempo a
+servir ninguno). Por eso los pedidos se parten en grupos por zona con un barrido alrededor de Mataró
+(se ordenan por el ángulo desde Mataró y se cortan en trozos seguidos) y cada grupo se resuelve
+por separado. Con 133 pedidos (los reales) no se parte nada.
+
 Los pedidos que no caben en ningún camión, o que no llegan a tiempo ni yendo solos, se apartan
 antes de buscar y se devuelven en `PlanRutas.pedidos_sin_servir`.
 
@@ -49,6 +55,7 @@ from ortools.constraint_solver import pywrapcp, routing_enums_pb2, routing_param
 from ortools.sat.python import cp_model
 
 from ia_delivery.carreteras import cargar_matriz_carretera
+from ia_delivery.data import MATARO_LAT, MATARO_LON
 from ia_delivery.distancias import ORIGEN_ETIQUETA, matriz_distancias
 from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera
 from ia_delivery.viajes import Viaje, asignar_viajes, horas_reales
@@ -60,6 +67,7 @@ TIEMPO_BUSQUEDA_S = 10
 HORAS_CONDUCCION_DIA = 9  # máximo diario de conducción de un camionero en la UE (Reglamento 561/2006)
 
 TIEMPO_TOTAL_MAX_S = 110  # RNF-1: el plan tiene que estar en menos de 2 minutos
+TAMANO_GRUPO = 400  # pedidos como mucho por búsqueda de OR-Tools; con más se parten por zonas
 ESPERA_MAX_HORAS = 0.0  # apartado 1.5: no dejar pedidos esperando en Mataró solo para ahorrar camiones
 HORAS_CARGA = 2.0       # lo que tarda un camión en cargar el siguiente viaje en Mataró
 
@@ -194,13 +202,15 @@ def resolver(
 
     # Solo se planifican los pedidos que caben en un camión y llegan a tiempo yendo solos
     servibles = np.flatnonzero((unidades <= capacidad) & (segundos[INDICE_DEPOSITO, 1:] <= limites))
-    recorridos = [
-        recorrido
-        for tanda in _tandas(servibles, listo_h)
-        for recorrido in _planificar_filas(
-            tanda, km, segundos, limites, unidades, capacidad,
-            max(1, round(tiempo_s * len(tanda) / len(servibles))), plazo)
-    ]
+    grupos = [grupo for tanda in _tandas(servibles, listo_h) for grupo in _grupos_por_zona(tanda, pedidos)]
+    recorridos = []
+    for i, grupo in enumerate(grupos):
+        # Cada grupo tiene su parte del tiempo que queda, según cuántos pedidos lleva
+        pendientes = sum(len(g) for g in grupos[i:])
+        plazo_grupo = time.monotonic() + max(0.0, plazo - time.monotonic()) * len(grupo) / pendientes
+        recorridos += _planificar_filas(
+            grupo, km, segundos, limites, unidades, capacidad,
+            max(1, round(tiempo_s * len(grupo) / len(servibles))), plazo_grupo)
     rutas = [_crear_ruta(0, filas, km, pedidos, velocidad_kmh, coste_km) for filas in recorridos]
     viajes = [
         _viaje(ruta, filas, listo_h, margen_dias, horas_conduccion_dia, espera_max_horas, horas_carga)
@@ -225,6 +235,20 @@ def _tandas(filas: np.ndarray, listo_h: np.ndarray) -> list[np.ndarray]:
     sin que ninguno espere a otro en Mataró."""
     minutos = np.rint(listo_h[filas] * 60).astype(np.int64)
     return [filas[minutos == minuto] for minuto in np.unique(minutos)]
+
+
+def _grupos_por_zona(filas: np.ndarray, pedidos: pd.DataFrame, tamano: int = TAMANO_GRUPO) -> list[np.ndarray]:
+    """Parte los pedidos `filas` en grupos de como mucho `tamano` por zona (barrido alrededor de Mataró).
+
+    Se ordenan por el ángulo de su destino visto desde Mataró y se cortan en trozos seguidos del
+    mismo tamaño: así cada grupo es un «sector» y los pedidos cercanos caen en el mismo camión.
+    """
+    if len(filas) <= tamano:
+        return [filas]
+    angulo = np.arctan2(pedidos["Latitud"].to_numpy(dtype=float)[filas] - MATARO_LAT,
+                        pedidos["Longitud"].to_numpy(dtype=float)[filas] - MATARO_LON)
+    ordenadas = filas[np.argsort(angulo, kind="stable")]
+    return list(np.array_split(ordenadas, math.ceil(len(filas) / tamano)))
 
 
 def _planificar_filas(filas, km, segundos, limites, unidades, capacidad, tiempo_s, plazo) -> list[list[int]]:
@@ -358,6 +382,9 @@ def _planificar(problema: _Problema, tiempo_s: int, plazo: float) -> list[list[i
     """
     # Tantos camiones como pedidos: un camión por pedido siempre es un plan válido
     recorridos = _rutas(problema, problema.num_pedidos, tiempo_s)
+    if recorridos is not None and _num_paradas(recorridos) < problema.num_pedidos:
+        # Todos se pueden servir yendo solos: si falta alguno es que no le ha dado tiempo. Otra vez, con más.
+        recorridos = _rutas(problema, problema.num_pedidos, 4 * tiempo_s)
     if recorridos is None:
         raise RuntimeError("OR-Tools no ha encontrado ningún plan de reparto.")
 

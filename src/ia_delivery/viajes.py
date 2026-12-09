@@ -24,6 +24,7 @@ from ortools.sat.python import cp_model
 
 HORAS_POR_DIA = 24
 MINUTOS_POR_HORA = 60  # CP-SAT solo trabaja con enteros: los tiempos van en minutos
+MAX_VIAJES_CP_SAT = 300  # con más viajes, el reparto voraz (el modelo de CP-SAT crece con viajes × camiones)
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,10 @@ def asignar_viajes(viajes: Sequence[Viaje], tiempo_s: int) -> list[Asignacion]:
     if not viajes:
         return []
     voraz = _asignacion_voraz(viajes)
+    if len(viajes) > MAX_VIAJES_CP_SAT:
+        # CP-SAT necesita una variable por viaje y camión: con miles de viajes (la BBDD grande),
+        # solo montar el modelo ya no cabe en el tiempo del RNF-1. Se queda el reparto voraz.
+        return voraz
     if not _alguno_encadenable(viajes):
         return voraz  # ningún camión vuelve a tiempo para otro viaje: uno por viaje
     exacta = _asignacion_cp_sat(viajes, voraz, tiempo_s)

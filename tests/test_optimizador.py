@@ -436,3 +436,69 @@ def test_rechaza_una_matriz_sin_los_destinos():
     with pytest.raises(ValueError, match="matriz de km"):
         matriz = pd.DataFrame([[0.0]], index=["Mataró"], columns=["Mataró"])
         resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=matriz)
+
+
+# --- Muchos pedidos: grupos por zona ------------------------------------------------------------
+
+def test_grupos_por_zona_no_parte_si_caben_en_uno():
+    pedidos = _pedidos([(ciudad, 100) for ciudad in CIUDADES])
+    filas = pd.Index(range(len(pedidos))).to_numpy()
+
+    grupos = optimizador._grupos_por_zona(filas, pedidos, tamano=len(pedidos))
+
+    assert len(grupos) == 1 and list(grupos[0]) == list(filas)
+
+
+def test_grupos_por_zona_reparte_todos_sin_repetir_ni_pasarse_del_tamano():
+    pedidos = _pedidos([(ciudad, 100) for ciudad in CIUDADES] * 5)
+    filas = pd.Index(range(len(pedidos))).to_numpy()
+
+    grupos = optimizador._grupos_por_zona(filas, pedidos, tamano=7)
+
+    assert len(grupos) == math.ceil(len(pedidos) / 7)
+    assert all(len(grupo) <= 7 for grupo in grupos)
+    assert sorted(f for grupo in grupos for f in grupo) == list(filas)
+
+
+def test_grupos_por_zona_junta_los_pedidos_de_la_misma_ciudad():
+    """El barrido ordena por el ángulo desde Mataró: los pedidos de un mismo destino quedan seguidos."""
+    pedidos = _pedidos([("Sevilla", 100), ("Girona", 100)] * 4)
+    filas = pd.Index(range(len(pedidos))).to_numpy()
+
+    grupos = optimizador._grupos_por_zona(filas, pedidos, tamano=4)
+
+    assert [set(pedidos.loc[g, "Ciudad"]) for g in grupos] in ([{"Sevilla"}, {"Girona"}], [{"Girona"}, {"Sevilla"}])
+
+
+def test_con_mas_pedidos_que_el_grupo_se_sirven_todos(monkeypatch):
+    """Con grupos de 5, 24 pedidos se resuelven en 5 trozos y el plan sigue siendo válido."""
+    monkeypatch.setattr(optimizador, "TAMANO_GRUPO", 5)
+    filas = [(ciudad, 3_000) for ciudad in CIUDADES] * 3
+    pedidos = _pedidos(filas)
+
+    plan = _resolver(pedidos, capacidad=10_000)
+
+    assert plan.pedidos_sin_servir == ()
+    assert _servidos(plan) == sorted(pedidos["IdPedido"])
+    assert all(ruta.unidades <= 10_000 for ruta in plan.rutas)
+    assert plan.num_camiones >= math.ceil(pedidos["Unidades"].sum() / 10_000)
+
+
+def test_si_a_or_tools_no_le_da_tiempo_vuelve_a_buscar(monkeypatch):
+    """Si la primera búsqueda deja pedidos fuera (se le ha acabado el tiempo), se repite con más tiempo."""
+    original = optimizador._rutas
+    llamadas = []
+
+    def rutas_que_se_quedan_sin_tiempo(problema, num_camiones, tiempo_s, inicial=None):
+        llamadas.append(tiempo_s)
+        if len(llamadas) == 1:
+            return []  # como pasaba con 2.000 pedidos: no sirve ninguno
+        return original(problema, num_camiones, tiempo_s, inicial)
+
+    monkeypatch.setattr(optimizador, "_rutas", rutas_que_se_quedan_sin_tiempo)
+    pedidos = _pedidos([("Girona", 1_000), ("Vic", 1_000), ("Lleida", 1_000)])
+
+    plan = _resolver(pedidos)
+
+    assert llamadas[1] == 4 * llamadas[0]
+    assert _servidos(plan) == [1, 2, 3]
