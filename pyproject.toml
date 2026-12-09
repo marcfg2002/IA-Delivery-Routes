@@ -1,0 +1,45 @@
+[project]
+name = "ia-delivery-routes"
+version = "1.0.0"
+description = "Rutas de reparto y flota mínima de camiones para IA DELIVERY SL (Proyecto 1, P1G1)"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Marc Fernández González" },
+    { name = "Pol Carvajal" },
+    { name = "Javier Givica" },
+]
+# Las mismas versiones que requirements.txt (que es lo que instala Render)
+dependencies = [
+    "altair==6.3.0",
+    "folium==1.0.0",
+    "global-land-mask==1.0.0",
+    "matplotlib==3.11.2",
+    "numpy==2.5.3",
+    "ortools==9.15.6755",
+    "pandas==3.0.5",
+    "pyarrow==26.0.1",
+    "reverse_geocoder==1.5.1",
+    "scipy==1.18.1",
+    "streamlit==1.67.0",
+    "streamlit-folium==0.28.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pygments==2.21.0",
+    "pytest==9.1.1",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
