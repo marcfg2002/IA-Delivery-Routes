@@ -52,10 +52,12 @@ def descripcion_metodo(metodo: MetodoCorrelacion) -> str:
 
 
 def _recuadro(html: str) -> None:
+    """Muestra un recuadro de texto con el estilo de la pestaña."""
     st.markdown(f'<div class="recuadro">{html}</div>', unsafe_allow_html=True)
 
 
 def _distribuciones(pedidos: pd.DataFrame) -> None:
+    """Histograma de unidades y reparto por distancia, uno al lado del otro."""
     izquierda, derecha = st.columns(2, gap="large")
     with izquierda:
         st.markdown(f"##### {t('analisis.p_unidades')}")
@@ -69,6 +71,7 @@ def _distribuciones(pedidos: pd.DataFrame) -> None:
 
 
 def _relaciones(pedidos: pd.DataFrame, correl: pd.DataFrame) -> MetodoCorrelacion:
+    """Dispersión distancia-unidades y matriz de correlación; devuelve el método elegido."""
     izquierda, derecha = st.columns(2, gap="large")
     with izquierda:
         st.markdown(f"##### {t('analisis.p_grandes')}")
@@ -98,10 +101,12 @@ def pestana_analisis(pedidos: pd.DataFrame, correl: pd.DataFrame) -> None:
 
 
 def _columna_pct(titulo: str) -> st.column_config.ProgressColumn:
+    """Columna de tabla con barra de progreso para un porcentaje de 0 a 100."""
     return st.column_config.ProgressColumn(titulo, format="%.1f %%", min_value=0, max_value=100, width="small")
 
 
 def _tabla_resumen(calidad: pd.DataFrame) -> None:
+    """Tabla con filas, nulos y duplicados de cada tabla de la base de datos."""
     st.dataframe(
         calidad, hide_index=True, width="stretch",
         column_config={
@@ -117,6 +122,7 @@ def _tabla_resumen(calidad: pd.DataFrame) -> None:
 
 
 def _tabla_outliers(outliers: pd.DataFrame) -> None:
+    """Tabla de outliers por columna, de más a menos porcentaje."""
     st.dataframe(
         outliers.sort_values("PctOutliers", ascending=False), hide_index=True, width="stretch",
         column_config={

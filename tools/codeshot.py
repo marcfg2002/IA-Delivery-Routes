@@ -8,6 +8,7 @@ from pygments.lexers import PythonLexer
 
 
 def shot(code, title, out, first_line=1):
+    """Guarda una captura del código con resaltado, números de línea y una barra con el título."""
     fmt = ImageFormatter(font_name="DejaVu Sans Mono", font_size=20, style="one-dark",
                          line_numbers=True, line_number_start=first_line, line_number_bg="#21252b",
                          line_number_fg="#636d83", line_number_separator=False, image_pad=22, line_pad=6)
@@ -24,6 +25,7 @@ def shot(code, title, out, first_line=1):
     print(out, img.size)
 
 def snippet(path, start_pat, end_pat, dedent=0):
+    """Trozo de un archivo entre dos patrones y la línea donde empieza."""
     lines = open(path, encoding="utf-8").read().splitlines()
     s = next(i for i, linea in enumerate(lines) if start_pat in linea)
     e = next(i for i, linea in enumerate(lines) if i >= s and end_pat in linea)

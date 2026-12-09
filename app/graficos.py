@@ -35,6 +35,7 @@ UMBRAL_TEXTO_CLARO = 0.55  # a partir de aquí la celda es oscura y el número v
 
 
 def _con_estilo(grafico):
+    """Aplica al gráfico la fuente, los colores de los ejes y la leyenda del simulador."""
     return (
         grafico.configure_axis(
             labelFont=FUENTE, titleFont=FUENTE, labelColor=TEXTO_SUAVE, titleColor=PETROLEO,

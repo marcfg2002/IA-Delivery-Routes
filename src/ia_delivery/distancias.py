@@ -1,3 +1,4 @@
+"""Matriz de distancias en línea recta (Haversine) entre Mataró y los destinos de los pedidos."""
 from __future__ import annotations
 
 import numpy as np

@@ -43,6 +43,7 @@ class TablaGold(Enum):
 
     @property
     def archivo(self) -> str:
+        """Nombre del archivo Parquet de la tabla."""
         return f"{self.value}.parquet"
 
 
@@ -132,6 +133,7 @@ def leer_matriz_carretera(gold_dir: str | Path = GOLD_DIR) -> pd.DataFrame:
 
 
 def main(argv: list[str]) -> None:
+    """Construye la capa Gold desde la Silver y la guarda en data/gold."""
     silver_dir = Path(argv[0]) if argv else PROCESSED_DIR
     gold_dir = Path(argv[1]) if len(argv) > 1 else GOLD_DIR
     for ruta in guardar_gold(construir_gold(load_tables(silver_dir)), gold_dir):

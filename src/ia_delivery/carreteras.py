@@ -101,8 +101,10 @@ def descargar_matrices(pts: pd.DataFrame, pausa: float = 1.0) -> tuple[pd.DataFr
 
 
 def _leer(path: Path) -> pd.DataFrame:
+    """Lee una matriz guardada con Mataró como texto y los destinos como números."""
     m = pd.read_csv(path, index_col=0)
     def convertir(e):
+        """«Mataró» se queda como texto; los destinos pasan a número."""
         return e if e == ORIGEN_ETIQUETA else int(e)
 
     m.index = [convertir(e) for e in m.index.astype(str)]
@@ -120,6 +122,7 @@ def cargar_matriz_carretera() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def main() -> None:
+    """Descarga de OSRM las matrices de km y minutos por carretera y las guarda en CSV."""
     pts = puntos(build_orders(load_tables()))
     print(f"Consultando OSRM para {len(pts)} puntos...")
     km, minutos = descargar_matrices(pts)

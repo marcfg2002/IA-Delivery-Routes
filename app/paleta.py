@@ -29,6 +29,7 @@ class FranjaDistancia(Enum):
     MUY_LEJOS = (math.inf, "#0B4F58", "franja.muy_lejos")
 
     def __init__(self, limite_km: float, color: str, clave: str):
+        """Guarda el límite en km, el color y la clave del texto de la franja."""
         self.limite_km = limite_km
         self.color = color
         self.clave = clave  # clave del texto en idiomas.py

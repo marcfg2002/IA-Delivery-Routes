@@ -45,10 +45,12 @@ def clave(capacidad: float, velocidad: float, coste_km: float, espera: float) ->
 
 
 def _texto(valores) -> str:
+    """Lista de valores como texto separado por comas, para guardarla en Parquet."""
     return ",".join(str(v) for v in valores)
 
 
 def _numeros(texto: str, tipo=float) -> tuple:
+    """Lo contrario de _texto: «1,2,3» → (1, 2, 3)."""
     return tuple(tipo(v) for v in texto.split(",")) if texto else ()
 
 
@@ -93,6 +95,7 @@ def leer_planes(gold_dir: str | Path = GOLD_DIR) -> dict[Clave, PlanRutas]:
 
 
 def calcular_planes(tiempo_s: int = TIEMPO_PLANES_S) -> pd.DataFrame:
+    """Plan de los valores por defecto para cada espera máxima, en una sola tabla."""
     pedidos, km = leer_gold(TablaGold.PEDIDOS), leer_matriz_carretera()
     tablas = []
     for espera in ESPERAS_H:
@@ -106,6 +109,7 @@ def calcular_planes(tiempo_s: int = TIEMPO_PLANES_S) -> pd.DataFrame:
 
 
 def main(argv: list[str]) -> None:
+    """Calcula los planes y los guarda en data/gold/planes.parquet."""
     tiempo_s = int(argv[0]) if argv else TIEMPO_PLANES_S
     ruta = GOLD_DIR / ARCHIVO_PLANES
     calcular_planes(tiempo_s).to_parquet(ruta, index=False)

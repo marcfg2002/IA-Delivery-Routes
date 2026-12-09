@@ -106,6 +106,7 @@ def clase_franja(franja: FranjaDistancia) -> str:
 
 
 def _retrasos_paradas() -> str:
+    """Reglas CSS para que cada parada de la tira aparezca cuando el camión llega a ella."""
     reglas = []
     for k in range(1, NUM_PARADAS + 1):
         llega, texto = llegada_s(k - 1), llegada_s(k - 1) + 0.05
