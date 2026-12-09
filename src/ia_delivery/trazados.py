@@ -120,6 +120,7 @@ def descargar_tramos(posiciones: dict[Etiqueta, Punto], parejas, hilos: int = 3,
     import pandas as pd
 
     def una(pareja):
+        """Geometría de una pareja de puntos, o vacía si OSRM no responde."""
         a, b = pareja
         geometria = _pedir_geometria([posiciones[a], posiciones[b]])
         time.sleep(pausa_s)  # el servidor de OSRM es compartido
@@ -162,6 +163,7 @@ def trazado_viaje(etiquetas: Sequence[Etiqueta], paradas: Sequence[Punto],
 
 
 def main() -> None:
+    """Descarga solo los tramos que faltan y los guarda en data/processed/tramos_carretera.csv."""
     import pandas as pd
 
     from ia_delivery.carreteras import cargar_matriz_carretera
@@ -191,6 +193,7 @@ def main() -> None:
 
 
 def _etiqueta(texto: str) -> Etiqueta:
+    """«Mataró» se queda como texto; los destinos pasan a número."""
     return texto if not texto.isdigit() else int(texto)
 
 

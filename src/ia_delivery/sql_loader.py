@@ -137,6 +137,7 @@ def decode_mysql_point(value: str | None) -> tuple[float, float] | tuple[None, N
 
 
 def _read_mssql(path: Path) -> dict[str, list[dict]]:
+    """Filas de cada tabla de un script SQL Server (un INSERT por línea)."""
     rows: dict[str, list[dict]] = {}
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -150,6 +151,7 @@ def _read_mssql(path: Path) -> dict[str, list[dict]]:
 
 
 def _read_mysql(path: Path) -> dict[str, list[dict]]:
+    """Filas de cada tabla de un script MySQL (INSERT con varias filas)."""
     rows: dict[str, list[dict]] = {}
     table, cols = None, None
     with open(path, encoding="utf-8") as fh:
@@ -206,6 +208,7 @@ def parse_sql_dump(path: str | Path) -> dict[str, pd.DataFrame]:
 
 
 def export_csv(tables: dict[str, pd.DataFrame], out_dir: str | Path) -> None:
+    """Guarda cada tabla como CSV en out_dir (capa Silver)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for name, df in tables.items():

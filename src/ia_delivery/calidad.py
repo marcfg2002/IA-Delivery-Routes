@@ -25,6 +25,7 @@ def columnas_medida(df: pd.DataFrame) -> list[str]:
 
 
 def _limites_iqr(serie: pd.Series) -> tuple[float, float]:
+    """Límites inferior y superior de un valor normal según el rango intercuartílico."""
     q1, q3 = serie.quantile(0.25), serie.quantile(0.75)
     margen = FACTOR_IQR * (q3 - q1)
     return q1 - margen, q3 + margen
@@ -49,6 +50,7 @@ def _pct_outliers_tabla(df: pd.DataFrame, medidas: list[str]) -> float:
 
 
 def _fila_calidad(nombre: str, df: pd.DataFrame) -> dict:
+    """Fila del resumen de calidad de una tabla: filas, nulos y duplicados."""
     medidas = columnas_medida(df)
     celdas = df.size
     return {

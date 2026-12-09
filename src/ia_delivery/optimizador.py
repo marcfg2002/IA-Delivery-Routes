@@ -104,18 +104,22 @@ class PlanRutas:
 
     @property
     def num_camiones(self) -> int:
+        """Camiones distintos que usa el plan."""
         return len({ruta.camion for ruta in self.rutas})
 
     @property
     def num_viajes(self) -> int:
+        """Viajes del plan (un camión puede hacer varios)."""
         return len(self.rutas)
 
     @property
     def km_totales(self) -> float:
+        """Km de todos los viajes."""
         return sum(ruta.km for ruta in self.rutas)
 
     @property
     def coste_total(self) -> float:
+        """Coste de todos los viajes."""
         return sum(ruta.coste for ruta in self.rutas)
 
 
@@ -131,6 +135,7 @@ class _Problema:
 
     @property
     def num_pedidos(self) -> int:
+        """Pedidos del problema."""
         return len(self.unidades)
 
     @property
@@ -267,6 +272,7 @@ def _repartir_en_camiones(rutas: list[Ruta], asignaciones) -> tuple[Ruta, ...]:
 
 
 def _comprobar(comprobaciones: tuple[tuple[bool, str], ...]) -> None:
+    """Lanza ValueError con el mensaje de la primera comprobación que falla."""
     for correcto, mensaje in comprobaciones:
         if not correcto:
             raise ValueError(mensaje)
@@ -276,6 +282,7 @@ def _validar_parametros(
     capacidad: int, velocidad_kmh: float, coste_km: float, tiempo_s: int, horas_conduccion_dia: float,
     espera_max_horas: float, horas_carga: float,
 ) -> None:
+    """Comprueba que capacidad, velocidad, coste, tiempo, horas de conducción, espera y carga tienen sentido."""
     _comprobar((
         (capacidad > 0, "La capacidad del camión tiene que ser mayor que 0."),
         (velocidad_kmh > 0, "La velocidad tiene que ser mayor que 0."),
@@ -288,6 +295,7 @@ def _validar_parametros(
 
 
 def _validar_pedidos(pedidos: pd.DataFrame) -> None:
+    """Comprueba que la tabla de pedidos tiene las columnas necesarias y valores válidos."""
     faltan = [columna for columna in COLUMNAS_NECESARIAS if columna not in pedidos.columns]
     if faltan:
         raise ValueError(f"A la tabla de pedidos le faltan columnas: {', '.join(faltan)}")
@@ -396,12 +404,15 @@ def _crear_modelo(problema: _Problema, num_camiones: int):
     demandas = [0, *problema.unidades]
 
     def distancia(desde: int, hasta: int) -> int:
+        """Metros entre dos nodos de OR-Tools."""
         return problema.metros[gestor.IndexToNode(desde)][gestor.IndexToNode(hasta)]
 
     def conduccion(desde: int, hasta: int) -> int:
+        """Segundos de conducción entre dos nodos de OR-Tools."""
         return problema.segundos[gestor.IndexToNode(desde)][gestor.IndexToNode(hasta)]
 
     def demanda(indice: int) -> int:
+        """Unidades del pedido de un nodo (0 en Mataró)."""
         return demandas[gestor.IndexToNode(indice)]
 
     modelo.SetArcCostEvaluatorOfAllVehicles(modelo.RegisterTransitCallback(distancia))
@@ -420,6 +431,7 @@ def _crear_modelo(problema: _Problema, num_camiones: int):
 
 
 def _parametros_busqueda(tiempo_s: int) -> routing_parameters_pb2.RoutingSearchParameters:
+    """Primera solución por cercanía y búsqueda local guiada durante tiempo_s segundos."""
     parametros = pywrapcp.DefaultRoutingSearchParameters()
     # Primera solución: ir al pedido más cercano; después mejorarla con búsqueda local guiada
     parametros.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
@@ -429,6 +441,7 @@ def _parametros_busqueda(tiempo_s: int) -> routing_parameters_pb2.RoutingSearchP
 
 
 def _leer_recorridos(modelo, gestor, solucion, num_camiones: int) -> list[list[int]]:
+    """Pedidos de cada camión, en orden, a partir de la solución de OR-Tools."""
     recorridos = []
     for camion in range(num_camiones):
         nodos = []
@@ -442,6 +455,7 @@ def _leer_recorridos(modelo, gestor, solucion, num_camiones: int) -> list[list[i
 
 
 def _num_paradas(recorridos: list[list[int]]) -> int:
+    """Paradas de todos los recorridos juntos."""
     return sum(len(recorrido) for recorrido in recorridos)
 
 
@@ -511,6 +525,7 @@ def describir_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> str:
     nombres = pedidos.set_index("IdPedido")[columna] if columna else pd.Series()
 
     def nombre(id_pedido: int) -> str:
+        """Nombre del destino del pedido, o «pedido N» si no lo tiene."""
         valor = nombres.get(id_pedido)
         return str(valor) if pd.notna(valor) else f"pedido {id_pedido}"
 
@@ -534,6 +549,7 @@ def describir_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> str:
 
 
 def main(argv: list[str]) -> None:
+    """Calcula el plan de los pedidos reales y lo enseña por pantalla."""
     tiempo_s = int(argv[0]) if argv else TIEMPO_BUSQUEDA_S
     espera_max_horas = float(argv[1]) if len(argv) > 1 else ESPERA_MAX_HORAS
     pedidos = leer_gold(TablaGold.PEDIDOS)

@@ -104,6 +104,7 @@ def _cabe(problema: _Problema, recorrido: list[int]) -> bool:
 # --- Heurísticas clásicas -----------------------------------------------------------------------
 
 def un_camion_por_pedido(problema: _Problema, tiempo_s: int) -> Recorridos:
+    """Algoritmo de referencia: un camión para cada pedido."""
     return [[n] for n in range(1, problema.num_pedidos + 1)]
 
 
@@ -204,6 +205,7 @@ def ortools_cpsat(problema: _Problema, tiempo_s: int) -> Recorridos:
 
 @dataclass(frozen=True)
 class Algoritmo:
+    """Un algoritmo de la comparativa: clave, nombre, familia y la función que lo resuelve."""
     clave: str
     nombre: str
     familia: str
@@ -334,6 +336,7 @@ COLOR_FAMILIA = {
 
 
 def _estilo() -> None:
+    """Estilo común de los gráficos de la comparativa."""
     plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
                          "axes.titleweight": "bold", "axes.titlelocation": "left", "figure.dpi": 130})
 
@@ -418,6 +421,7 @@ def graficos(resultados: pd.DataFrame, carpeta: Path = CARPETA) -> list[Path]:
 
 
 def main(argv: list[str]) -> None:
+    """Ejecuta la comparativa, enseña el resumen de cada conjunto y guarda los gráficos."""
     por_split = int(argv[0]) if argv else None
     resultados = ejecutar(por_split)
     for conjunto in ("val", "test", "real"):

@@ -32,6 +32,7 @@ CATALOGO = ["Productos", "Destinos", "Clientes", "Provincias"]
 
 @dataclass(frozen=True)
 class GeneradorConfig:
+    """Parámetros de los escenarios: pedidos, líneas, número de escenarios, partición y semilla."""
     n_pedidos: int = 500                  # pedidos simultáneos por escenario (enunciado)
     n_escenarios: int = 100
     lineas_por_pedido: int | None = None  # None -> el valor observado en la BBDD real
@@ -124,6 +125,7 @@ def iterar_escenarios(
 
 
 def _ruta_escenario(out_dir: Path, split: str, idx: int) -> Path:
+    """Carpeta donde se guarda un escenario: <salida>/<split>/escenario_NNNN."""
     return out_dir / split / f"escenario_{idx:04d}"
 
 
@@ -166,6 +168,7 @@ def cargar_escenario(out_dir: str | Path, split: str, idx: int) -> dict[str, pd.
 
 
 def main() -> None:
+    """Lee los argumentos de la línea de comandos y genera los escenarios."""
     p = argparse.ArgumentParser(description="Genera escenarios sintéticos y su partición.")
     p.add_argument("--base", default=str(PROCESSED_DIR), help="carpeta con los CSV reales")
     p.add_argument("--out", default=str(SYNTHETIC_DIR))

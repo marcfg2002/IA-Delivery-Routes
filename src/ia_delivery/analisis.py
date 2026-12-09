@@ -24,12 +24,14 @@ class MetodoCorrelacion(Enum):
     KENDALL = ("kendall", "Kendall", "Basado en pares concordantes. Simple, robusto y útil con pocos datos.")
 
     def __init__(self, clave: str, etiqueta: str, descripcion: str):
+        """Guarda la clave de pandas, el nombre y la explicación del método."""
         self.clave = clave
         self.etiqueta = etiqueta
         self.descripcion = descripcion
 
     @classmethod
     def desde_clave(cls, clave: str) -> MetodoCorrelacion:
+        """Método a partir de su clave de pandas («pearson», «spearman» o «kendall»)."""
         for metodo in cls:
             if metodo.clave == clave:
                 return metodo

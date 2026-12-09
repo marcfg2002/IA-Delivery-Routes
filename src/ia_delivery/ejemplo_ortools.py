@@ -36,6 +36,7 @@ TIEMPO_BUSQUEDA_S = 1
 
 @dataclass(frozen=True)
 class Ruta:
+    """Ruta del ejemplo: paradas en orden y distancia total."""
     paradas: tuple[int, ...]  # índices de los puntos; empieza y acaba en el depósito
     distancia_km: float
 
@@ -49,6 +50,7 @@ def matriz_distancias_m(puntos) -> list[list[int]]:
 
 
 def _parametros_busqueda(tiempo_s: int):
+    """Primera solución por cercanía y búsqueda local guiada durante tiempo_s segundos."""
     parametros = pywrapcp.DefaultRoutingSearchParameters()
     # Primera solución: ir siempre al punto más cercano; después mejorarla con búsqueda local
     parametros.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
@@ -64,6 +66,7 @@ def resolver_ruta(matriz_m: list[list[int]], tiempo_s: int = TIEMPO_BUSQUEDA_S) 
 
     def distancia(desde: int, hasta: int) -> int:
         # OR-Tools usa índices internos; el gestor los traduce a nuestros puntos
+        """Metros entre dos nodos de OR-Tools."""
         return matriz_m[gestor.IndexToNode(desde)][gestor.IndexToNode(hasta)]
 
     modelo.SetArcCostEvaluatorOfAllVehicles(modelo.RegisterTransitCallback(distancia))
@@ -93,6 +96,7 @@ def describir_ruta(ruta: Ruta, puntos, matriz_m: list[list[int]]) -> str:
 
 
 def main() -> None:
+    """Resuelve el ejemplo con destinos inventados y enseña la ruta."""
     puntos = (DEPOSITO, *DESTINOS_INVENTADOS)
     matriz = matriz_distancias_m(puntos)
     ruta = resolver_ruta(matriz)

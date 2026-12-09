@@ -37,6 +37,7 @@ class Viaje:
 
 @dataclass(frozen=True)
 class Asignacion:
+    """Viaje asignado: qué camión lo hace y a qué hora sale de Mataró."""
     camion: int      # 0, 1, 2…
     salida_h: float
 
@@ -64,6 +65,7 @@ def asignar_viajes(viajes: Sequence[Viaje], tiempo_s: int) -> list[Asignacion]:
 
 
 def _num_camiones(asignaciones: Sequence[Asignacion]) -> int:
+    """Camiones distintos de las asignaciones."""
     return len({a.camion for a in asignaciones})
 
 

@@ -106,6 +106,7 @@ def graficos(resultados: pd.DataFrame, carpeta: str | Path = CARPETA_GRAFICOS) -
 
 
 def main() -> None:
+    """Ejecuta el análisis de rendimiento y guarda la tabla y los gráficos."""
     resultados = analizar(leer_gold(TablaGold.PEDIDOS), matriz_km=leer_matriz_carretera())
     CSV.parent.mkdir(parents=True, exist_ok=True)
     resultados.to_csv(CSV, index=False)

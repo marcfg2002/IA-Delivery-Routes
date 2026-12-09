@@ -360,6 +360,7 @@ def viajes_del_plan(plan: PlanRutas, pedidos: pd.DataFrame) -> tuple[tuple, tupl
 
 def crear_mapa(pedidos: pd.DataFrame, velocidad: float, plan: PlanRutas | None = None,
                formas: list | None = None) -> folium.Map:
+    """Mapa con Mataró, los pedidos por distancia y, si hay plan, la ruta de cada viaje."""
     mapa = folium.Map(location=[40.3, -2.6], zoom_start=6, tiles=None)
     folium.TileLayer("OpenStreetMap", name=t("mapa.capa")).add_to(mapa)
     # Fondo en grises para que destaquen los pedidos

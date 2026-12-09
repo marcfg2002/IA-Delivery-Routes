@@ -38,6 +38,7 @@ OTROS_COSTES_KM = 1.09  # €/km sin el combustible (Observatorio de Costes, ene
 
 @dataclass(frozen=True)
 class PrecioGasoleo:
+    """Precio del gasóleo A: mediana en €/L, fecha del Ministerio y de dónde sale."""
     eur_litro: float      # mediana de todas las gasolineras
     fecha: str            # la que da el Ministerio, «07/12/2026 3:27:01»
     gasolineras: int
@@ -69,6 +70,7 @@ def precio_de_respuesta(datos: dict) -> PrecioGasoleo:
 
 
 def descargar_precio(timeout_s: float = TIMEOUT_S) -> PrecioGasoleo:
+    """Precio de hoy pedido al Ministerio (lanza una excepción si no responde)."""
     solicitud = urllib.request.Request(URL_GASOLEO_A, headers={
         "Accept": "application/json", "User-Agent": "IA-Delivery-Routes (proyecto de clase)"})
     with urllib.request.urlopen(solicitud, timeout=timeout_s) as respuesta:
@@ -76,6 +78,7 @@ def descargar_precio(timeout_s: float = TIMEOUT_S) -> PrecioGasoleo:
 
 
 def guardar_precio(precio: PrecioGasoleo, gold_dir: str | Path = GOLD_DIR) -> Path:
+    """Guarda el precio en la capa Gold para usarlo si el Ministerio no responde."""
     ruta = Path(gold_dir) / ARCHIVO_GASOLEO
     datos = asdict(precio) | {"en_directo": False}
     ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -83,6 +86,7 @@ def guardar_precio(precio: PrecioGasoleo, gold_dir: str | Path = GOLD_DIR) -> Pa
 
 
 def leer_precio_guardado(gold_dir: str | Path = GOLD_DIR) -> PrecioGasoleo:
+    """Último precio guardado en la capa Gold."""
     datos = json.loads((Path(gold_dir) / ARCHIVO_GASOLEO).read_text(encoding="utf-8"))
     return PrecioGasoleo(**(datos | {"en_directo": False}))
 
@@ -96,6 +100,7 @@ def precio_gasoleo(gold_dir: str | Path = GOLD_DIR, timeout_s: float = TIMEOUT_S
 
 
 def main() -> None:
+    """Descarga el precio de hoy, lo guarda y enseña el coste por km que sale."""
     precio = descargar_precio()
     ruta = guardar_precio(precio)
     print(f"Gasóleo A: {precio.eur_litro:.3f} €/L (mediana de {precio.gasolineras} gasolineras, "
