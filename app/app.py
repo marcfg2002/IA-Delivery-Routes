@@ -114,10 +114,14 @@ h1, h2, h3, h4, .titular {{ font-family: 'Archivo', sans-serif; letter-spacing: 
 section[data-testid="stSidebar"] {{ background: {PETROLEO}; }}
 section[data-testid="stSidebar"] p, section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] .lateral-titulo, section[data-testid="stSidebar"] .lateral-texto {{ color: #E8F1F2; }}
-section[data-testid="stSidebar"] .stButton button {{
+section[data-testid="stSidebar"] .stButton button,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button {{
     background: {RUTA}; border: none; color: white; font-weight: 600; padding: .65rem 1rem; }}
-section[data-testid="stSidebar"] .stButton button:hover {{ background: #0B6870; color: white; }}
-section[data-testid="stSidebar"] .stButton button p {{ color: white; }}
+section[data-testid="stSidebar"] .stButton button:hover,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button:hover {{
+    background: #0B6870; color: white; }}
+section[data-testid="stSidebar"] .stButton button p,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button p {{ color: white; }}
 .lateral-titulo {{ font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 1.3rem; margin-bottom: .2rem; }}
 .lateral-texto {{ font-size: .88rem; opacity: .8; margin-bottom: 1.2rem; }}
 
