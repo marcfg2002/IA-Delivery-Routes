@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
+from datos import FUENTE_GRANDE, fuente_pedidos
 from idiomas import t
 from mapa import crear_mapa, trazados_viajes, viajes_del_plan
 from paleta import FranjaDistancia
@@ -42,10 +43,15 @@ def pestana_mapa(plan, plan_actual: bool, pedidos: pd.DataFrame, velocidad: floa
     formas = None
     nota_rutas = ""
     if plan_actual:
-        with st.spinner(t("mapa.dibujando")):
-            formas = trazados_viajes(*viajes_del_plan(plan, pedidos))
+        if fuente_pedidos() == FUENTE_GRANDE:
+            # La BBDD grande va en línea recta: no hay tramos guardados y pedir miles a OSRM no acaba
+            formas = [(list(v), len(v) - 1) for v in viajes_del_plan(plan, pedidos)[1]]
+        else:
+            with st.spinner(t("mapa.dibujando")):
+                formas = trazados_viajes(*viajes_del_plan(plan, pedidos))
         sin_trazado = sum(rectos > 0 for _, rectos in formas)
-        nota_rutas = (f'<span>{t("mapa.nota_rutas")}</span>' if not sin_trazado else
+        nota_rutas = (f'<span>{t("mapa.nota_rutas_recta")}</span>' if fuente_pedidos() == FUENTE_GRANDE else
+                      f'<span>{t("mapa.nota_rutas")}</span>' if not sin_trazado else
                       f'<span>{t("mapa.nota_rutas_sin", n=sin_trazado)}</span>')
     st.markdown(f'<div class="leyenda">{leyenda}<span>{t("mapa.tamano")}'
                 f'</span>{nota_rutas}</div>', unsafe_allow_html=True)

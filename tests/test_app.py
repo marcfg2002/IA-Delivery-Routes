@@ -234,3 +234,25 @@ def test_coste_con_el_gasoleo_de_hoy_o_fijo():
     fijo = int(re.search(r'<div class="cifra">([\d.]+) €</div>', _html(at)).group(1).replace(".", ""))
     assert fijo == 78169  # 65.141 km × 1,20 €/km, como en la documentación
     assert con_gasoleo != fijo
+
+
+def test_la_bbdd_grande_usa_su_plan_guardado_de_5000_pedidos(monkeypatch):
+    """Con la BBDD grande y los valores por defecto sale su plan guardado, sin calcular ni pedir a OSRM."""
+    import ia_delivery.optimizador as opt
+    import ia_delivery.trazados as trazados
+
+    def sin_calcular(*args, **kwargs):
+        raise AssertionError("con los valores por defecto no se tiene que calcular en directo")
+
+    monkeypatch.setattr(opt, "resolver", sin_calcular)
+    monkeypatch.setattr(trazados, "trazado_ruta", sin_calcular)
+    at = AppTest.from_file(str(APP), default_timeout=180).run()
+    at.sidebar.radio(key="bbdd").set_value("grande").run()
+    assert '<span class="sr">5.000</span>' in _html(at)
+
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    html = _html(at)
+    assert "5000/5000" in html  # todos servidos
+    assert "Todos los pedidos llegan antes de caducar." in html
+    assert "km en línea recta" in html and "línea recta discontinua" in html
