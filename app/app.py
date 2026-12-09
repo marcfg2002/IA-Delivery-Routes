@@ -122,6 +122,20 @@ section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button:hover {
     background: #0B6870; color: white; }}
 section[data-testid="stSidebar"] .stButton button p,
 section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button p {{ color: white; }}
+/* Bloque del CSV en la barra lateral: fondo oscuro y textos legibles */
+section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
+    background: transparent; border: 1px solid rgba(232, 241, 242, .35); border-radius: .6rem; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary * {{ background: transparent; color: #E8F1F2; fill: #E8F1F2; }}
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {{ background: rgba(232, 241, 242, .08);
+    border: 1px dashed rgba(232, 241, 242, .45); }}
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] * {{ color: #E8F1F2; }}
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {{ background: #E8F1F2; border: none; }}
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button,
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button * {{ color: {PETROLEO}; }}
+section[data-testid="stSidebar"] [data-testid="stFileChipName"],
+section[data-testid="stSidebar"] [data-testid="stFileChipName"] ~ * {{ color: {PETROLEO}; }}
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button * {{ color: white; }}
 .lateral-titulo {{ font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 1.3rem; margin-bottom: .2rem; }}
 .lateral-texto {{ font-size: .88rem; opacity: .8; margin-bottom: 1.2rem; }}
 
