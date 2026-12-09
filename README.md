@@ -1,7 +1,7 @@
 # IA-Delivery-Routes
 
-[![Tests y publicación](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml/badge.svg)](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-258%20%E2%9C%93-0E7C86)
+[![Tests y publicación](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/marcfg2002/IA-Delivery-Routes/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/tests-261%20%E2%9C%93-0E7C86)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-0E7C86)
 ![Python](https://img.shields.io/badge/python-3.12-15353B)
 ![Ruff](https://img.shields.io/badge/estilo-ruff-15353B)
@@ -92,7 +92,7 @@ Gráficos en `docs/img/comparativa/` y `docs/img/rendimiento/`; la explicación 
 
 ## Calidad del código
 
-- **258 tests** unitarios, de integración y de aceptación (`tests/`), con un **86 % de cobertura**.
+- **261 tests** unitarios, de integración y de aceptación (`tests/`), con un **86 % de cobertura**.
 - **Linter** (`ruff`) sin avisos y **docstrings** en todas las funciones (un test lo comprueba).
 - **CI** con GitHub Actions: en cada PR revisa el estilo, pasa los tests y mide la cobertura (falla si baja del
   85 %). Si todo pasa en `main`, publica en Render.
@@ -170,11 +170,11 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 
 | Fase | Goal | Contenido | Estado |
 |---|---|---|---|
-| 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | ✅ Diagramas en `docs/diagramas/` |
+| 1. Arquitectura, entorno y datos | 1 | Requisitos, arquitectura y repositorio | ✅ 5 diagramas en `docs/img/diagramas/` y requisitos con trazabilidad en `docs/requisitos.md` |
 | | 2 | Carga de la BBDD, estudio previo y escenarios | ✅ 100 escenarios de 500 pedidos, reparto 70/15/15 |
 | 2. Prototipo IA y algoritmia | 3 | Enrutamiento desde Mataró (OR-Tools) | ✅ |
 | | 4 | Capacidad, caducidad y flota mínima | ✅ 44 camiones, todos los pedidos a tiempo |
-| 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | ✅ 258 tests, 86 % de cobertura |
+| 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | ✅ 261 tests, 86 % de cobertura |
 | | 6 | Análisis de rendimiento | ✅ Rendimiento y comparativa de 11 algoritmos |
 | 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | 🟡 Falta el vídeo |
 
