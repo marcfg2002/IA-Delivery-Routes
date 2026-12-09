@@ -43,6 +43,13 @@ def existe(clave: str) -> bool:
 # ESPAÑOL
 # ============================================================================
 ES = {
+    # --- Pedidos en CSV
+    "csv.titulo": "Probar con otros pedidos (CSV)",
+    "csv.subir": "Sube un CSV de pedidos",
+    "csv.volver": "Volver a los pedidos reales",
+    "csv.ejemplo": "Descargar CSV de ejemplo",
+    "csv.linea_recta": "Hay destinos que no están en la matriz por carretera de la capa Gold, así que todo el plan se calcula en línea recta.",
+
     # --- Página general
     "pagina.titulo": "Planificador de rutas · IA DELIVERY",
     "idioma.etiqueta": "Idioma",
@@ -255,6 +262,13 @@ ES = {
 # CATALÀ
 # ============================================================================
 CA = {
+    # --- Pedidos en CSV
+    "csv.titulo": "Provar amb altres comandes (CSV)",
+    "csv.subir": "Puja un CSV de comandes",
+    "csv.volver": "Tornar a les comandes reals",
+    "csv.ejemplo": "Descarregar CSV d'exemple",
+    "csv.linea_recta": "Hi ha destinacions que no són a la matriu per carretera de la capa Gold, així que tot el pla es calcula en línia recta.",
+
     "pagina.titulo": "Planificador de rutes · IA DELIVERY",
     "idioma.etiqueta": "Llengua",
     "error.datos": "Les dades del simulador no estan preparades. {error}",
@@ -451,6 +465,13 @@ CA = {
 # ENGLISH
 # ============================================================================
 EN = {
+    # --- Pedidos en CSV
+    "csv.titulo": "Try other orders (CSV)",
+    "csv.subir": "Upload an orders CSV",
+    "csv.volver": "Back to the real orders",
+    "csv.ejemplo": "Download example CSV",
+    "csv.linea_recta": "Some destinations are not in the Gold road matrix, so the whole plan is calculated in straight lines.",
+
     "pagina.titulo": "Route planner · IA DELIVERY",
     "idioma.etiqueta": "Language",
     "error.datos": "The simulator data is not ready. {error}",

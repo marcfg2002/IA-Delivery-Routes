@@ -195,10 +195,7 @@ def pedidos_activos() -> pd.DataFrame:
     else:
         pedidos["CarreteraKm"] = pedidos["DistanciaKm"]
         st.session_state["csv_usa_matriz_carretera"] = False
-        st.info(
-            "Hay destinos que no están en la matriz vial de Gold; todo el plan se calculará "
-            "en línea recta (Haversine)."
-        )
+        st.info(t("csv.linea_recta"))
     return pedidos
 
 
@@ -385,14 +382,6 @@ st.markdown(css_animaciones(separador_miles()), unsafe_allow_html=True)
 
 # --- Barra lateral: la flota ---------------------------------------------------
 with st.sidebar:
-    modo_coste = st.radio(
-        t("lateral.modo_coste"),
-        ["gasoleo_hoy", "fijo"],
-        format_func=lambda modo: t(f"lateral.{modo}"),
-        horizontal=True,
-        key="modo_coste",
-        help=t("lateral.modo_coste_ayuda"),
-    )
     st.radio(t("idioma.etiqueta"), list(IDIOMAS), key=CLAVE_IDIOMA, format_func=IDIOMAS.get,
              horizontal=True, label_visibility="collapsed")
     st.query_params["lang"] = st.session_state[CLAVE_IDIOMA]
@@ -401,6 +390,14 @@ with st.sidebar:
     capacidad = st.number_input(t("lateral.capacidad"), min_value=1000, max_value=100000,
                                 value=20000, step=1000, help=t("lateral.capacidad_ayuda"))
     velocidad = st.number_input(t("lateral.velocidad"), min_value=30, max_value=120, value=80, step=5)
+    modo_coste = st.radio(
+        t("lateral.modo_coste"),
+        ["gasoleo_hoy", "fijo"],
+        format_func=lambda modo: t(f"lateral.{modo}"),
+        horizontal=True,
+        key="modo_coste",
+        help=t("lateral.modo_coste_ayuda"),
+    )
     if modo_coste == "fijo":
         coste_km = st.number_input(t("lateral.coste"), min_value=0.10, max_value=10.0, value=COSTE_KM,
                                    step=0.05, format="%.2f")
@@ -445,19 +442,19 @@ with st.sidebar:
         t("lateral.espera"), options=[0, 12, 24, 48], value=0,
         format_func=lambda h: t("lateral.espera_formato", h=h), help=t("lateral.espera_ayuda"))
     calcular = st.button(t("lateral.calcular"), type="primary", width="stretch")
-    with st.expander("Probar con otros pedidos (CSV)", expanded=False):
+    with st.expander(t("csv.titulo"), expanded=False):
         version_csv = st.session_state.get("pedidos_csv_subido_version", 0)
         clave_csv = "pedidos_csv_subido" if version_csv == 0 else f"pedidos_csv_subido_{version_csv}"
-        archivo_csv = st.file_uploader("Sube un CSV de pedidos", type=["csv"], key=clave_csv)
+        archivo_csv = st.file_uploader(t("csv.subir"), type=["csv"], key=clave_csv)
         if archivo_csv is not None:
             try:
                 st.session_state["pedidos_csv_activos"] = convertir_csv_pedidos(archivo_csv.getvalue())
             except ValueError as error:
                 st.session_state.pop("pedidos_csv_activos", None)
                 st.error(str(error))
-        st.button("Volver a pedidos reales", on_click=volver_a_pedidos_reales)
+        st.button(t("csv.volver"), on_click=volver_a_pedidos_reales)
         st.download_button(
-            "Descargar CSV de ejemplo",
+            t("csv.ejemplo"),
             data=csv_ejemplo_500(),
             file_name="pedidos_ejemplo_500.csv",
             mime="text/csv",
