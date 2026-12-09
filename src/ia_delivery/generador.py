@@ -40,6 +40,9 @@ class GeneradorConfig:
     seed: int = 42
 
 
+CONFIG_POR_DEFECTO = GeneradorConfig()  # la configuración es inmutable: se puede compartir
+
+
 def perfil_real(tablas: dict[str, pd.DataFrame]) -> dict:
     """Distribuciones observadas en la BBDD real que reutiliza el generador."""
     por_pedido = tablas["LineasPedido"].groupby("IdPedido").size()
@@ -106,7 +109,7 @@ def particionar(
 
 
 def iterar_escenarios(
-    tablas: dict[str, pd.DataFrame], cfg: GeneradorConfig = GeneradorConfig()
+    tablas: dict[str, pd.DataFrame], cfg: GeneradorConfig = CONFIG_POR_DEFECTO
 ) -> Iterator[tuple[str, int, dict[str, pd.DataFrame]]]:
     """Genera la partición y sus escenarios en orden: (split, número de escenario, tablas).
 
@@ -126,7 +129,7 @@ def _ruta_escenario(out_dir: Path, split: str, idx: int) -> Path:
 
 def generar_dataset(
     out_dir: str | Path = SYNTHETIC_DIR,
-    cfg: GeneradorConfig = GeneradorConfig(),
+    cfg: GeneradorConfig = CONFIG_POR_DEFECTO,
     base_dir: str | Path = PROCESSED_DIR,
 ) -> pd.DataFrame:
     """Genera todos los escenarios y la partición; devuelve el manifiesto."""

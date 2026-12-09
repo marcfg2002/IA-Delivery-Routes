@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
-
+from formato import decimal, miles
 from graficos import (
     boxplot_distancia,
     dispersion_distancia_unidades,
@@ -16,8 +16,8 @@ from graficos import (
     histograma_unidades,
     mapa_calor_correlacion,
 )
-from formato import decimal, miles
 from idiomas import existe, idioma, t
+
 from ia_delivery.analisis import MetodoCorrelacion, matriz_correlacion, relacion_mas_fuerte
 
 CLAVE_METODO = "metodo_correlacion"

@@ -62,7 +62,7 @@ def test_final_coordenadas_coinciden(final):
 def test_final_latitud_longitud_iguales_al_script(final):
     with open(SQL_FINAL, encoding="utf-8") as fh:
         lineas = iter(fh)
-        next(l for l in lineas if l.startswith("INSERT INTO Destinos"))
+        next(linea for linea in lineas if linea.startswith("INSERT INTO Destinos"))
         primera = next(lineas)
     lat, lon = map(float, re.match(r"\(1,'[^']*','[^']*',\d+,'[^']*','\d+',([-\d.]+),([-\d.]+),", primera).groups())
     d1 = final["Destinos"].iloc[0]

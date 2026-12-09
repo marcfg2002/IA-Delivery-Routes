@@ -72,7 +72,7 @@ def _consulta(coords: list[tuple[float, float]], fuentes: list[int], destinos: l
 
 def descargar_matrices(pts: pd.DataFrame, pausa: float = 1.0) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Devuelve (km, minutos) por carretera entre todos los puntos de `pts`."""
-    coords = list(zip(pts["Latitud"].astype(float), pts["Longitud"].astype(float)))
+    coords = list(zip(pts["Latitud"].astype(float), pts["Longitud"].astype(float), strict=False))
     n = len(coords)
     km = np.full((n, n), np.nan)
     minutos = np.full((n, n), np.nan)
@@ -102,7 +102,9 @@ def descargar_matrices(pts: pd.DataFrame, pausa: float = 1.0) -> tuple[pd.DataFr
 
 def _leer(path: Path) -> pd.DataFrame:
     m = pd.read_csv(path, index_col=0)
-    convertir = lambda e: e if e == ORIGEN_ETIQUETA else int(e)
+    def convertir(e):
+        return e if e == ORIGEN_ETIQUETA else int(e)
+
     m.index = [convertir(e) for e in m.index.astype(str)]
     m.columns = [convertir(e) for e in m.columns.astype(str)]
     return m

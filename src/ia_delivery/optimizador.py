@@ -199,7 +199,7 @@ def resolver(
     rutas = [_crear_ruta(0, filas, km, pedidos, velocidad_kmh, coste_km) for filas in recorridos]
     viajes = [
         _viaje(ruta, filas, listo_h, margen_dias, horas_conduccion_dia, espera_max_horas, horas_carga)
-        for ruta, filas in zip(rutas, recorridos)
+        for ruta, filas in zip(rutas, recorridos, strict=False)
     ]
     rutas_con_camion = _repartir_en_camiones(rutas, asignar_viajes(viajes, tiempo_s))
     servidos = {id_pedido for ruta in rutas_con_camion for id_pedido in ruta.paradas}
@@ -487,7 +487,7 @@ def _ordenar_por_cercania(reparto: list[list[int]], metros: list[list[int]]) -> 
 def _crear_ruta(camion, filas, km, pedidos, velocidad_kmh, coste_km) -> Ruta:
     """Ruta con sus cifras calculadas sobre las distancias reales (sin redondear)."""
     recorrido = [INDICE_DEPOSITO, *(fila + 1 for fila in filas), INDICE_DEPOSITO]
-    tramos_km = [float(km[a, b]) for a, b in zip(recorrido, recorrido[1:])]
+    tramos_km = [float(km[a, b]) for a, b in zip(recorrido, recorrido[1:], strict=False)]
     km_hasta_parada = np.cumsum(tramos_km)[:-1]
     total_km = sum(tramos_km)
     return Ruta(

@@ -31,27 +31,6 @@ ROOT = APP_DIR.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(APP_DIR))
 
-from ia_delivery.data import MATARO_LAT, MATARO_LON, build_orders, haversine_km  # noqa: E402
-from ia_delivery.distancias import ORIGEN_ETIQUETA  # noqa: E402
-from ia_delivery.generador import GeneradorConfig, cargar_escenario, generar_dataset  # noqa: E402
-from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
-from ia_delivery.optimizador import (  # noqa: E402
-    COSTE_KM,
-    HORAS_CONDUCCION_DIA,
-    PlanRutas,
-    TipoDistancia,
-    resolver,
-)
-from ia_delivery.pedidos_csv import convertir_csv_pedidos  # noqa: E402
-from ia_delivery.combustible import (  # noqa: E402
-    CONSUMO_L_100KM,
-    OTROS_COSTES_KM,
-    coste_km as coste_con_gasoleo,
-    precio_gasoleo,
-)
-from ia_delivery.planes import clave, con_coste, leer_planes  # noqa: E402
-from ia_delivery.trazados import indice_tramos, trazado_viaje  # noqa: E402
-from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 from animaciones import (  # noqa: E402
     RECORRIDO_HTML,
     cifra_animada,
@@ -64,6 +43,28 @@ from formato import decimal, miles, separador_miles  # noqa: E402
 from idiomas import CLAVE_IDIOMA, IDIOMA_POR_DEFECTO, IDIOMAS, t  # noqa: E402
 from paleta import CADUCIDAD, HIELO, LINEA, PETROLEO, RUTA, FranjaDistancia  # noqa: E402
 from pestanas import pestana_analisis, pestana_calidad  # noqa: E402
+
+from ia_delivery.combustible import (  # noqa: E402
+    CONSUMO_L_100KM,
+    OTROS_COSTES_KM,
+    precio_gasoleo,
+)
+from ia_delivery.combustible import coste_km as coste_con_gasoleo  # noqa: E402
+from ia_delivery.data import MATARO_LAT, MATARO_LON, build_orders, haversine_km  # noqa: E402
+from ia_delivery.distancias import ORIGEN_ETIQUETA  # noqa: E402
+from ia_delivery.generador import GeneradorConfig, cargar_escenario, generar_dataset  # noqa: E402
+from ia_delivery.gold import TablaGold, leer_gold, leer_matriz_carretera  # noqa: E402
+from ia_delivery.optimizador import (  # noqa: E402
+    COSTE_KM,
+    HORAS_CONDUCCION_DIA,
+    PlanRutas,
+    TipoDistancia,
+    resolver,
+)
+from ia_delivery.pedidos_csv import convertir_csv_pedidos  # noqa: E402
+from ia_delivery.planes import clave, con_coste, leer_planes  # noqa: E402
+from ia_delivery.trazados import indice_tramos, trazado_viaje  # noqa: E402
+from ia_delivery.viajes import HORAS_POR_DIA, horas_reales  # noqa: E402
 
 # Idioma: el de la sesión; la primera vez, el de la dirección (?lang=ca) o español
 if CLAVE_IDIOMA not in st.session_state:
@@ -96,7 +97,8 @@ h1, h2, h3, h4, .titular {{ font-family: 'Archivo', sans-serif; letter-spacing: 
                  border-top: 3px dashed {RUTA}; }}
 .parada {{ position: relative; text-align: center; padding: 0 .5rem; }}
 .parada .punto {{ width: 22px; height: 22px; border-radius: 50%; margin: 3px auto .7rem;
-                  background: {HIELO}; border: 4px solid {RUTA}; position: relative; z-index: 1; box-sizing: border-box; }}
+                  background: {HIELO}; border: 4px solid {RUTA}; position: relative; z-index: 1;
+                  box-sizing: border-box; }}
 .parada.origen .punto {{ background: {PETROLEO}; border-color: {PETROLEO}; width: 28px; height: 28px; margin-top: 0;
                          border-radius: 4px; transform: rotate(45deg) scale(.8); }}
 .parada .valor {{ font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 2rem;
@@ -126,7 +128,8 @@ section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button p {{ co
 section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
     background: transparent; border: 1px solid rgba(232, 241, 242, .35); border-radius: .6rem; }}
 section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
-section[data-testid="stSidebar"] [data-testid="stExpander"] summary * {{ background: transparent; color: #E8F1F2; fill: #E8F1F2; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary * {{
+    background: transparent; color: #E8F1F2; fill: #E8F1F2; }}
 section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {{ background: rgba(232, 241, 242, .08);
     border: 1px dashed rgba(232, 241, 242, .45); }}
 section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] * {{ color: #E8F1F2; }}
@@ -150,7 +153,8 @@ section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button * {{ co
     cursor: pointer; transition: transform .15s ease; }}
 .st-key-metodo_correlacion [data-testid="stRadioOption"] > div > div:first-child {{ display: none; }}
 .st-key-metodo_correlacion [data-testid="stRadioOption"]:hover {{ transform: translateY(-1px); }}
-.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) {{ background: {RUTA}; border-color: {RUTA}; }}
+.st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) {{
+    background: {RUTA}; border-color: {RUTA}; }}
 .st-key-metodo_correlacion [data-testid="stRadioOption"]:has(input:checked) p {{ color: white; font-weight: 600; }}
 
 /* Leyenda del mapa */
@@ -161,7 +165,8 @@ section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button * {{ co
 /* Resultado del plan */
 .plan {{ display: flex; flex-wrap: wrap; gap: 2.4rem; align-items: baseline; border: 1.5px solid {RUTA};
          border-radius: 8px; padding: 1rem 1.4rem; margin: 0 0 1.4rem; background: white; }}
-.plan .cifra {{ font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 1.7rem; color: {PETROLEO}; line-height: 1; }}
+.plan .cifra {{ font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 1.7rem; color: {PETROLEO};
+                line-height: 1; }}
 .plan .cifra.ruta {{ color: {RUTA}; }}
 .plan .que {{ color: #4E6A70; font-size: .85rem; margin-top: .25rem; }}
 .plan .estado {{ flex-basis: 100%; font-size: .9rem; color: {PETROLEO}; margin-top: -.6rem; }}
@@ -316,7 +321,7 @@ def tabla_rutas(plan: PlanRutas, pedidos: pd.DataFrame, capacidad: int) -> pd.Da
         holgura = min(
             listo_h[p] + por_id.at[p, "MargenJITDias"] * HORAS_POR_DIA
             - (ruta.salida_h + horas_reales(h, HORAS_CONDUCCION_DIA))
-            for p, h in zip(ruta.paradas, ruta.horas_llegada))
+            for p, h in zip(ruta.paradas, ruta.horas_llegada, strict=False))
         filas.append({
             "Camion": ruta.camion, "Viaje": ruta.viaje, "Salida": round(ruta.salida_h, 1),
             "Recorrido": " → ".join(dict.fromkeys(provincias)),
@@ -556,7 +561,8 @@ if "plan" in st.session_state:
         f'<div><div class="cifra ruta">{plan.num_camiones}</div><div class="que">{t("plan.camiones")}</div></div>'
         f'<div><div class="cifra">{plan.num_viajes}</div><div class="que">{t("plan.viajes")}</div></div>'
         f'<div><div class="cifra">{miles(round(plan.km_totales))}</div><div class="que">{etiqueta_km}</div></div>'
-        f'<div><div class="cifra">{miles(round(plan.coste_total))} €</div><div class="que">{t("plan.coste")}</div></div>'
+        f'<div><div class="cifra">{miles(round(plan.coste_total))} €</div>'
+        f'<div class="que">{t("plan.coste")}</div></div>'
         f'<div><div class="cifra">{len(pedidos) - sin_servir}/{len(pedidos)}</div>'
         f'<div class="que">{t("plan.servidos")}</div></div>'
         f'<div class="estado">{estado}</div></div>',

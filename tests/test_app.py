@@ -92,10 +92,10 @@ def test_un_destino_nuevo_usa_linea_recta_y_no_rompe_el_mapa(monkeypatch):
 
     monkeypatch.setattr(trazados, "trazado_ruta", lambda *args, **kwargs: None)
     csv = (
-        "IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
-        "1,999999,100,7,41.55,2.50\n"
-        "2,999999,200,7,41.56,2.60\n"
-    ).encode("utf-8")
+        b"IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
+        b"1,999999,100,7,41.55,2.50\n"
+        b"2,999999,200,7,41.56,2.60\n"
+    )
     at = AppTest.from_file(str(APP), default_timeout=120).run()
     at.file_uploader(key="pedidos_csv_subido").upload("pedidos.csv", csv, "text/csv").run()
 
@@ -108,9 +108,9 @@ def test_un_destino_nuevo_usa_linea_recta_y_no_rompe_el_mapa(monkeypatch):
 
 def test_boton_vuelve_a_los_pedidos_reales():
     csv = (
-        "IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
-        "1,999999,100,7,41.55,2.50\n"
-    ).encode("utf-8")
+        b"IdPedido,IdDestino,Unidades,MargenJITDias,Latitud,Longitud\n"
+        b"1,999999,100,7,41.55,2.50\n"
+    )
     at = AppTest.from_file(str(APP), default_timeout=60).run()
     at.file_uploader(key="pedidos_csv_subido").upload("pedidos.csv", csv, "text/csv").run()
     at.sidebar.button[1].click().run()

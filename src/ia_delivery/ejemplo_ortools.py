@@ -83,7 +83,7 @@ def resolver_ruta(matriz_m: list[list[int]], tiempo_s: int = TIEMPO_BUSQUEDA_S) 
 
 def describir_ruta(ruta: Ruta, puntos, matriz_m: list[list[int]]) -> str:
     """Un tramo por línea y la distancia total."""
-    tramos = zip(ruta.paradas, ruta.paradas[1:])
+    tramos = zip(ruta.paradas, ruta.paradas[1:], strict=False)
     lineas = [
         f"{n}. {puntos[a][0]} -> {puntos[b][0]}: {matriz_m[a][b] / METROS_POR_KM:.1f} km"
         for n, (a, b) in enumerate(tramos, start=1)

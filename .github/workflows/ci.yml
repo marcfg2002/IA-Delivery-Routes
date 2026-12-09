@@ -31,6 +31,8 @@ jobs:
           cache: pip
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
+      - name: Revisar el estilo del código (ruff)
+        run: ruff check .
       - name: Pasar los tests
         run: python -m pytest tests -q
         env:

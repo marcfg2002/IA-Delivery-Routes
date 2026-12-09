@@ -94,7 +94,8 @@ def graficos(resultados: pd.DataFrame, carpeta: str | Path = CARPETA_GRAFICOS) -
     for tiempo_s, grupo in resultados.groupby("TiempoBusquedaS"):
         eje.plot(grupo["Pedidos"], grupo["Camiones"], marker="o", label=f"{tiempo_s} s por búsqueda")
     minimos = resultados.drop_duplicates("Pedidos")
-    eje.plot(minimos["Pedidos"], minimos["MinimoCapacidad"], color="black", linestyle=":", label="Mínimo solo por capacidad")
+    eje.plot(minimos["Pedidos"], minimos["MinimoCapacidad"], color="black", linestyle=":",
+             label="Mínimo solo por capacidad")
     eje.set(xlabel="Pedidos", ylabel="Camiones", title="Camiones del plan frente al mínimo por capacidad")
     eje.legend()
     eje.grid(alpha=0.3)

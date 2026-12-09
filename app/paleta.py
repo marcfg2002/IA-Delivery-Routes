@@ -39,6 +39,6 @@ class FranjaDistancia(Enum):
         return t(self.clave)
 
     @classmethod
-    def de(cls, km: float) -> "FranjaDistancia":
+    def de(cls, km: float) -> FranjaDistancia:
         """Franja a la que pertenece una distancia en km."""
         return next(franja for franja in cls if km < franja.limite_km)

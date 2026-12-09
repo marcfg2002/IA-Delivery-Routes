@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import altair as alt
 import pandas as pd
-
 from formato import decimal
 from idiomas import t
 from paleta import (
@@ -90,14 +89,16 @@ def dispersion_distancia_unidades(pedidos: pd.DataFrame):
     foco = _foco(nearest=True)
     grafico = alt.Chart(datos).mark_circle(opacity=0.9, strokeWidth=1.5).encode(
         x=alt.X("DistanciaKm:Q", title=t("graf.distancia_mataro"), axis=alt.Axis(format="d")),
-        y=alt.Y("Unidades:Q", title=t("graf.unidades_del_pedido"), scale=alt.Scale(zero=False), axis=alt.Axis(format="d")),
+        y=alt.Y("Unidades:Q", title=t("graf.unidades_del_pedido"), scale=alt.Scale(zero=False),
+                axis=alt.Axis(format="d")),
         # Mismos colores que el mapa; sin leyenda porque la distancia ya está en el eje X
         color=alt.Color("Franja:N", title=None,
                         scale=alt.Scale(domain=[f.etiqueta for f in franjas], range=[f.color for f in franjas]),
                         legend=None),
         size=alt.condition(foco, alt.value(180), alt.value(70)),
         stroke=alt.condition(foco, alt.value(PETROLEO), alt.value("white")),
-        tooltip=[alt.Tooltip("IdPedido:Q", title=t("graf.pedido")), alt.Tooltip("Provincia:N", title=t("graf.provincia")),
+        tooltip=[alt.Tooltip("IdPedido:Q", title=t("graf.pedido")),
+                 alt.Tooltip("Provincia:N", title=t("graf.provincia")),
                  alt.Tooltip("Unidades:Q", title=t("graf.unidades"), format="d"),
                  alt.Tooltip("DistanciaKm:Q", title=t("graf.distancia"), format=".0f")],
     ).add_params(foco)

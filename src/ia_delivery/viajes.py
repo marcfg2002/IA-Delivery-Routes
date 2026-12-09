@@ -130,5 +130,5 @@ def _asignacion_cp_sat(
             camion=next(c for c in range(num_camiones) if solver.Value(en[c])),
             salida_h=min(viaje.ultima_salida_h, max(viaje.listo_h, solver.Value(salida) / MINUTOS_POR_HORA)),
         )
-        for viaje, salida, en in zip(viajes, salidas, en_camion)
+        for viaje, salida, en in zip(viajes, salidas, en_camion, strict=False)
     ]

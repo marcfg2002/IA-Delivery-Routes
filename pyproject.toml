@@ -43,3 +43,16 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# Errores, estilo, imports ordenados, sintaxis moderna y fallos típicos
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Textos de la interfaz en tres idiomas: una frase por línea, aunque sea larga
+"app/idiomas.py" = ["E501"]

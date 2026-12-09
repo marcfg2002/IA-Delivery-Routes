@@ -405,7 +405,7 @@ def test_pedidos_reales_ninguna_entrega_llega_caducada(caso_real):
 
     margen_horas = pedidos.set_index("IdPedido")["MargenJITDias"] * HORAS_CONDUCCION_REAL
     for ruta in plan.rutas:
-        for id_pedido, horas in zip(ruta.paradas, ruta.horas_llegada):
+        for id_pedido, horas in zip(ruta.paradas, ruta.horas_llegada, strict=False):
             assert horas <= margen_horas[id_pedido]
 
 
@@ -434,4 +434,5 @@ def test_con_la_matriz_de_la_capa_gold_va_por_carretera():
 def test_rechaza_una_matriz_sin_los_destinos():
     pedidos = leer_gold(TablaGold.PEDIDOS).head(3)
     with pytest.raises(ValueError, match="matriz de km"):
-        resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=pd.DataFrame([[0.0]], index=["Mataró"], columns=["Mataró"]))
+        matriz = pd.DataFrame([[0.0]], index=["Mataró"], columns=["Mataró"])
+        resolver(pedidos, CAPACIDAD_POR_DEFECTO, tiempo_s=1, matriz_km=matriz)

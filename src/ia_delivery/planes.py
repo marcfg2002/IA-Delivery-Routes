@@ -22,8 +22,15 @@ from pathlib import Path
 import pandas as pd
 
 from ia_delivery.gold import GOLD_DIR, TablaGold, leer_gold, leer_matriz_carretera
-from ia_delivery.optimizador import (CAPACIDAD_POR_DEFECTO, COSTE_KM, VELOCIDAD_KMH, PlanRutas, Ruta,
-                                     TipoDistancia, resolver)
+from ia_delivery.optimizador import (
+    CAPACIDAD_POR_DEFECTO,
+    COSTE_KM,
+    VELOCIDAD_KMH,
+    PlanRutas,
+    Ruta,
+    TipoDistancia,
+    resolver,
+)
 
 ARCHIVO_PLANES = "planes.parquet"
 ESPERAS_H = (0, 12, 24, 48)  # las opciones de la barra lateral

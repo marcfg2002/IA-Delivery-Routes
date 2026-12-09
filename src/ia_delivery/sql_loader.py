@@ -145,7 +145,7 @@ def _read_mssql(path: Path) -> dict[str, list[dict]]:
                 continue
             cols = [c.strip(" []") for c in m.group("cols").split(",")]
             vals = [_parse_value(v) for v in _split_values(m.group("vals"))]
-            rows.setdefault(m.group("table"), []).append(dict(zip(cols, vals)))
+            rows.setdefault(m.group("table"), []).append(dict(zip(cols, vals, strict=False)))
     return rows
 
 
@@ -165,7 +165,7 @@ def _read_mysql(path: Path) -> dict[str, list[dict]]:
                 vals = [_parse_value(v) for v in _split_values(body)]
                 if len(vals) != len(cols):
                     raise ValueError(f"{table}: {len(vals)} valores para {len(cols)} columnas: {line[:80]}")
-                rows.setdefault(table, []).append(dict(zip(cols, vals)))
+                rows.setdefault(table, []).append(dict(zip(cols, vals, strict=False)))
                 if line.endswith(";"):
                     table = None
             elif table and not line.startswith("("):

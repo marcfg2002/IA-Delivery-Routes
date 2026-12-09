@@ -17,7 +17,7 @@ def _mejor_distancia_fuerza_bruta_m(matriz):
     """Prueba todos los órdenes posibles (5! = 120) y devuelve la distancia más corta."""
     destinos = range(1, len(matriz))
     return min(
-        sum(matriz[a][b] for a, b in zip((0, *orden), (*orden, 0)))
+        sum(matriz[a][b] for a, b in zip((0, *orden), (*orden, 0), strict=False))
         for orden in permutations(destinos)
     )
 
@@ -61,7 +61,7 @@ def test_ruta_visita_cada_destino_una_sola_vez(caso):
 
 def test_distancia_total_es_la_suma_de_los_tramos(caso):
     _, matriz, ruta = caso
-    tramos_m = sum(matriz[a][b] for a, b in zip(ruta.paradas, ruta.paradas[1:]))
+    tramos_m = sum(matriz[a][b] for a, b in zip(ruta.paradas, ruta.paradas[1:], strict=False))
     assert ruta.distancia_km == pytest.approx(tramos_m / METROS_POR_KM)
 
 
