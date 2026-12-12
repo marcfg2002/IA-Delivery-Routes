@@ -191,7 +191,7 @@ Sigue el «Calendario GOALS» del grupo. La memoria completa está en el Drive d
 | | 4 | Capacidad, caducidad y flota mínima | ✅ 44 camiones, todos los pedidos a tiempo |
 | 3. Validación y rendimiento | 5 | Pruebas unitarias, de integración y de aceptación | ✅ 276 tests, 86 % de cobertura |
 | | 6 | Análisis de rendimiento | ✅ Rendimiento y comparativa de 11 algoritmos |
-| 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | 🟡 Falta el vídeo |
+| 4. Documentación y cierre | 7–10 | Especificaciones, casos de uso, manual, vídeo y entrega (15/12/2026) | ✅ Manual y vídeo |
 
 **Forma de trabajar:** cada tarea tiene su issue, su rama (`N-titulo`), commits pequeños y una PR a `main` con
 `Closes #N`. El CI tiene que pasar antes de juntarla.
